@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HSC Syllabus Decoder — Personal Study Tracker (Offline)</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-muted: #f1f5f9;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --text-subtle: #64748b;
+      --accent: #4f46e5;
+      --accent-hover: #4338ca;
+      --accent-soft: #eef2ff;
+      --success: #16a34a;
+      --success-soft: #f0fdf4;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --warning: #d97706;
+    }
+    html.dark {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-muted: #1e293b;
+      --border: #1e293b;
+      --text: #f1f5f9;
+      --text-muted: #cbd5e1;
+      --text-subtle: #94a3b8;
+      --accent: #6366f1;
+      --accent-hover: #818cf8;
+      --accent-soft: rgba(99, 102, 241, 0.14);
+      --success: #22c55e;
+      --success-soft: rgba(34, 197, 94, 0.12);
+      --danger: #ef4444;
+      --danger-soft: rgba(239, 68, 68, 0.12);
+      --warning: #f59e0b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', 'Nirmala UI', 'Vrinda', 'SolaimanLipi', system-ui, -apple-system, sans-serif;
+      line-height: 1.5;
+    }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .app-shell { display: flex; min-height: 100vh; }
+    .sidebar {
+      width: 268px;
+      flex-shrink: 0;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 20px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+    }
+    .brand {
+      font-weight: 700;
+      font-size: 16px;
+      letter-spacing: -0.02em;
+      padding: 0 10px;
+    }
+    .brand-sub {
+      font-size: 12px;
+      color: var(--text-subtle);
+      padding: 0 10px;
+      margin-top: 2px;
+    }
+    .nav-group-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-subtle);
+      padding: 0 10px;
+      margin-bottom: 6px;
+    }
+    .nav-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border: 0;
+      background: transparent;
+      color: var(--text-muted);
+      border-radius: 8px;
+      font-size: 13.5px;
+      font-weight: 500;
+      cursor: pointer;
+      text-align: left;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .nav-btn:hover { background: var(--surface-muted); color: var(--text); }
+    .nav-btn.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+    .nav-pct { font-size: 12px; color: var(--text-subtle); font-variant-numeric: tabular-nums; }
+    .nav-btn.active .nav-pct { color: var(--accent); }
+    .main-wrap { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .topbar-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .topbar-title { font-size: 15px; font-weight: 600; white-space: nowrap; }
+    .topbar-controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .search-input {
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      width: 240px;
+      outline: none;
+    }
+    .search-input:focus { border-color: var(--accent); }
+    .btn {
+      padding: 7px 13px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .btn:hover { background: var(--surface-muted); }
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-danger {
+      color: var(--danger);
+      border-color: var(--border);
+    }
+    .btn-danger:hover { background: var(--danger-soft); }
+    .content { padding: 24px; max-width: 1180px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 24px; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+    }
+    .grid-hero { display: grid; grid-template-columns: 280px 1fr; gap: 20px; align-items: center; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .kpi-item {
+      padding: 14px 16px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--bg);
+    }
+    .kpi-label { font-size: 12px; color: var(--text-subtle); }
+    .kpi-val { font-size: 24px; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
+    .hero-actions {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .hero-btn-group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .save-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--success-soft);
+      color: var(--success);
+      border: 1px solid var(--success);
+    }
+    .save-hint { font-size: 12px; color: var(--text-subtle); }
+    .progress-track {
+      height: 8px;
+      background: var(--surface-muted);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 999px;
+      transition: width 0.2s ease;
+    }
+    .progress-fill.done { background: var(--success); }
+    .subject-row {
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .subject-row:last-child { border-bottom: 0; }
+    .row-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 6px; }
+    .row-title { font-size: 14px; font-weight: 600; }
+    .row-meta { font-size: 12.5px; color: var(--text-subtle); font-variant-numeric: tabular-nums; }
+    .segmented {
+      display: inline-flex;
+      background: var(--surface-muted);
+      padding: 3px;
+      border-radius: 8px;
+      gap: 2px;
+    }
+    .seg-btn {
+      border: 0;
+      background: transparent;
+      color: var(--text-muted);
+      padding: 5px 11px;
+      border-radius: 6px;
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .seg-btn.active { background: var(--surface); color: var(--text); font-weight: 600; }
+    .chapter-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .chapter-head {
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .chapter-head:hover { background: var(--surface-muted); }
+    .topic-list { border-top: 1px solid var(--border); }
+    .topic-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 11px 16px;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      transition: background 0.12s ease;
+    }
+    .topic-item:last-child { border-bottom: 0; }
+    .topic-item:hover { background: var(--surface-muted); }
+    .topic-item.checked { background: var(--success-soft); }
+    .topic-item input[type="checkbox"] {
+      margin-top: 3px;
+      width: 17px;
+      height: 17px;
+      accent-color: var(--success);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .topic-text { font-size: 14px; flex: 1; }
+    .topic-item.checked .topic-text { color: var(--text-subtle); text-decoration: line-through; }
+    .topic-state { font-size: 12px; font-weight: 600; white-space: nowrap; }
+    .topic-state.done { color: var(--success); }
+    .topic-state.todo { color: var(--text-subtle); }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      max-width: 480px;
+      width: 100%;
+      padding: 20px;
+    }
+    .mobile-menu-btn { display: none; }
+    @media (max-width: 900px) {
+      .sidebar {
+        position: fixed;
+        left: -280px;
+        z-index: 40;
+        transition: left 0.2s ease;
+      }
+      .sidebar.open { left: 0; }
+      .mobile-menu-btn { display: inline-flex; }
+      .grid-hero { grid-template-columns: 1fr; }
+      .kpi-grid { grid-template-columns: 1fr; }
+      .search-input { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar">
+    <div>
+      <div class="brand">HSC Syllabus Decoder</div>
+      <div class="brand-sub">50 Chunks · 7 Subjects · Offline</div>
+    </div>
+    <div>
+      <div class="nav-group-label">Overview</div>
+      <button class="nav-btn active" data-nav="dashboard" onclick="setView('dashboard')">
+        <span>Dashboard</span>
+        <span class="nav-pct" id="nav-pct-overall">0%</span>
+      </button>
+      <button class="nav-btn" data-nav="chunks" onclick="setView('chunks')">
+        <span>50 Chunks Order</span>
+        <span class="nav-pct">50</span>
+      </button>
+    </div>
+    <div>
+      <div class="nav-group-label">Subjects</div>
+      <div id="subject-nav-list"></div>
+    </div>
+    <div style="margin-top:auto; display:flex; flex-direction:column; gap:8px; padding-top:12px; border-top:1px solid var(--border);">
+      <button class="btn" onclick="exportJson()">Export Backup (JSON)</button>
+      <button class="btn" onclick="document.getElementById('import-file').click()">Import Backup (JSON)</button>
+      <input type="file" id="import-file" accept=".json,application/json" style="display:none" onchange="handleImportFile(event)" />
+      <button class="btn btn-danger" onclick="confirmResetAll()">Reset All Progress</button>
+    </div>
+  </aside>
+
+  <div class="main-wrap">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="btn mobile-menu-btn" onclick="toggleSidebar()">Menu</button>
+        <div class="topbar-title" id="view-title">Dashboard</div>
+      </div>
+      <div class="topbar-controls">
+        <input type="search" class="search-input" id="search-box" placeholder="Search subject, chapter, topic..." oninput="onSearchInput(this.value)" />
+        <div class="segmented">
+          <button class="seg-btn active" data-filter="all" onclick="setFilter('all')">All</button>
+          <button class="seg-btn" data-filter="incomplete" onclick="setFilter('incomplete')">Incomplete</button>
+          <button class="seg-btn" data-filter="completed" onclick="setFilter('completed')">Completed</button>
+        </div>
+        <button class="btn" id="theme-btn" onclick="toggleTheme()">Dark Mode</button>
+      </div>
+    </header>
+    <main class="content" id="main-content"></main>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="confirm-modal">
+  <div class="modal-box">
+    <h3 id="modal-title" style="margin:0 0 8px 0; font-size:16px;">Confirm Action</h3>
+    <p id="modal-desc" style="margin:0 0 18px 0; font-size:13.5px; color:var(--text-muted);"></p>
+    <div style="display:flex; justify-content:flex-end; gap:10px;">
+      <button class="btn" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" id="modal-confirm-btn">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const SYLLABUS_DATA = [{"id":"physics","name":"Physics","bengaliName":"পদার্থবিজ্ঞান","line":"PCM","accentColor":"#4F46E5","papers":[{"id":"phy_1st","name":"Physics 1st Paper","shortName":"1st Paper","chapters":[{"id":"phy1_ch1","chapterLabel":"Ch 1","title":"ভৌত জগৎ ও পরিমাপ (Physical World & Measurement)","chunkId":"C14","topics":[{"id":"phy1_ch1_t1","title":"মাত্রা সমীকরণ দ্বারা সমীকরণের শুদ্ধতা যাচাই"},{"id":"phy1_ch1_t2","title":"পরিমাপের ত্রুটি"},{"id":"phy1_ch1_t3","title":"স্ক্রু-গজ, স্লাইড ক্যালিপার্স, স্ফেরোমিটার ও বিবিধ"}]},{"id":"phy1_ch2","chapterLabel":"Ch 2","title":"ভেক্টর (Vector)","chunkId":"C3","topics":[{"id":"phy1_ch2_t1","title":"ভেক্টরের লব্ধির সামান্তরিক সূত্র"},{"id":"phy1_ch2_t2","title":"অবস্থান ভেক্টরের লম্বাংশ ও লম্বাংশ উপপাদ্যের প্রয়োগ"},{"id":"phy1_ch2_t3","title":"নদী ও নৌকা"},{"id":"phy1_ch2_t4","title":"আপেক্ষিক বেগ"},{"id":"phy1_ch2_t5","title":"অবস্থান ভেক্টর ও সরণ ভেক্টর নির্ণয়"},{"id":"phy1_ch2_t6","title":"ভেক্টরের ডট গুণন"},{"id":"phy1_ch2_t7","title":"ভেক্টরের ক্রস গুণন"},{"id":"phy1_ch2_t8","title":"গ্রেডিয়েন্ট, ডাইভারজেন্স এবং কার্ল"}]},{"id":"phy1_ch3","chapterLabel":"Ch 3","title":"গতিবিদ্যা (Dynamics)","chunkId":"C3","topics":[{"id":"phy1_ch3_t1","title":"গতির সমীকরণ"},{"id":"phy1_ch3_t2","title":"গতিবিদ্যায় ক্যালকুলাসের প্রয়োগ"},{"id":"phy1_ch3_t3","title":"উল্লম্ব গতি ও গ্যালিলিও এর সূত্র"},{"id":"phy1_ch3_t4","title":"প্রক্ষেপক/প্রাস"},{"id":"phy1_ch3_t5","title":"বৃত্তাকার গতি"}]},{"id":"phy1_ch4","chapterLabel":"Ch 4","title":"নিউটনীয় বলবিদ্যা (Newtonian Mechanics)","chunkId":"C3","topics":[{"id":"phy1_ch4_t1","title":"নিউটনের সূত্র"},{"id":"phy1_ch4_t2","title":"ঘর্ষণ"},{"id":"phy1_ch4_t3","title":"যুক্ত বস্তুর ত্বরণ"},{"id":"phy1_ch4_t4","title":"লিফট"},{"id":"phy1_ch4_t5","title":"বলের ঘাত"},{"id":"phy1_ch4_t6","title":"ভরবেগের সংরক্ষণ সূত্র ও সংঘর্ষ"},{"id":"phy1_ch4_t7","title":"রকেটের গতি"},{"id":"phy1_ch4_t8","title":"জড়তার ভ্রামক ও চক্রগতির ব্যাসার্ধ"},{"id":"phy1_ch4_t9","title":"টর্ক নির্ণয়"},{"id":"phy1_ch4_t10","title":"কৌণিক ভরবেগ ও এর সংরক্ষণ সূত্র"},{"id":"phy1_ch4_t11","title":"ঘূর্ণায়মান বস্তুর গতিশক্তি"},{"id":"phy1_ch4_t12","title":"অনুভূমিক তলে বৃত্তাকার গতি"},{"id":"phy1_ch4_t13","title":"উল্লম্ব তলে সুষম দ্রুতিতে বৃত্তাকার পথে চলমান বস্তুর গতি"},{"id":"phy1_ch4_t14","title":"রাস্তার ব্যাংকিং নির্ণয়"},{"id":"phy1_ch4_t15","title":"কেন্দ্রমুখী বল"}]},{"id":"phy1_ch5","chapterLabel":"Ch 5","title":"কাজ, শক্তি ও ক্ষমতা (Work, Energy & Power)","chunkId":"C3","topics":[{"id":"phy1_ch5_t1","title":"কৃতকাজ"},{"id":"phy1_ch5_t2","title":"পরিবর্তনশীল বল দ্বারা কৃতকাজ"},{"id":"phy1_ch5_t3","title":"স্প্রিং বল দ্বারা কৃতকাজ"},{"id":"phy1_ch5_t4","title":"কাজ-শক্তি উপপাদ্য, ঘর্ষণ বল ও গড় বাধাদানকারী বল"},{"id":"phy1_ch5_t5","title":"ভারকেন্দ্রের সরণ"},{"id":"phy1_ch5_t6","title":"কুয়া ও চৌবাচ্চা"},{"id":"phy1_ch5_t7","title":"বিভবশক্তি ও গতিশক্তি"},{"id":"phy1_ch5_t8","title":"শক্তির সংরক্ষণশীলতা"},{"id":"phy1_ch5_t9","title":"ক্ষমতা"}]},{"id":"phy1_ch6","chapterLabel":"Ch 6","title":"মহাকর্ষ ও অভিকর্ষ (Gravitation)","chunkId":"C6","topics":[{"id":"phy1_ch6_t1","title":"বিন্দু ভরের বস্তুর মধ্যে মহাকর্ষ বল ও প্রাবল্য"},{"id":"phy1_ch6_t2","title":"অভিকর্ষজ ত্বরণ"},{"id":"phy1_ch6_t3","title":"মহাকর্ষীয় বিভব"},{"id":"phy1_ch6_t4","title":"বিভিন্ন ধরনের গোলকের বিভিন্ন বিন্দুতে মহাকর্ষীয় প্রাবল্য ও বিভব"},{"id":"phy1_ch6_t5","title":"মহাকর্ষীয় বিভবশক্তি"},{"id":"phy1_ch6_t6","title":"মুক্তিবেগ"},{"id":"phy1_ch6_t7","title":"উপগ্রহের গতি"},{"id":"phy1_ch6_t8","title":"কেপলারের সূত্র"}]},{"id":"phy1_ch7","chapterLabel":"Ch 7","title":"পদার্থের গাঠনিক ধর্ম (Properties of Matter)","chunkId":"C5","topics":[{"id":"phy1_ch7_t1","title":"ইয়ং গুণাঙ্ক, দৈর্ঘ্য পীড়ন ও বিকৃতি"},{"id":"phy1_ch7_t2","title":"আয়তন পরিবর্তন ও বিকৃতি"},{"id":"phy1_ch7_t3","title":"দৃঢ়তার গুণাঙ্ক/কাঠিন্যের গুণাঙ্ক/ব্যবর্তন গুণাঙ্ক/মোচড় গুণাঙ্ক"},{"id":"phy1_ch7_t4","title":"পয়সনের অনুপাত"},{"id":"phy1_ch7_t5","title":"অসহ পীড়ন"},{"id":"phy1_ch7_t6","title":"কৃতকাজ"},{"id":"phy1_ch7_t7","title":"সান্দ্রতা এবং স্টোকসের সূত্র"},{"id":"phy1_ch7_t8","title":"পৃষ্ঠটান ও পৃষ্ঠশক্তি"},{"id":"phy1_ch7_t9","title":"কৈশিকতা ও স্পর্শ কোণ"}]},{"id":"phy1_ch8","chapterLabel":"Ch 8","title":"পর্যাবৃত্ত গতি (Periodic Motion)","chunkId":"C5","topics":[{"id":"phy1_ch8_t1","title":"সরল ছন্দিত স্পন্দন গতির সমীকরণ"},{"id":"phy1_ch8_t2","title":"সরল ছন্দিত স্পন্দন গতির শক্তি"},{"id":"phy1_ch8_t3","title":"উল্লম্ব স্প্রিং"},{"id":"phy1_ch8_t4","title":"স্প্রিং এর সমবায়"},{"id":"phy1_ch8_t5","title":"সরল দোলক"}]},{"id":"phy1_ch9","chapterLabel":"Ch 9","title":"তরঙ্গ (Waves)","chunkId":"C5","topics":[{"id":"phy1_ch9_t1","title":"তরঙ্গবেগ, কম্পাঙ্ক ও তরঙ্গদৈর্ঘ্য"},{"id":"phy1_ch9_t2","title":"অগ্রগামী তরঙ্গ"},{"id":"phy1_ch9_t3","title":"উপরিপাতন"},{"id":"phy1_ch9_t4","title":"স্থির তরঙ্গ"},{"id":"phy1_ch9_t5","title":"বীট (স্বরকম্প)"},{"id":"phy1_ch9_t6","title":"তরঙ্গের তীব্রতা, শব্দোচ্চতা ও তীব্রতা লেভেল"},{"id":"phy1_ch9_t7","title":"টানা তারে কম্পন"},{"id":"phy1_ch9_t8","title":"এক/দুইমুখ খোলা নলে বায়ুস্তম্ভের কম্পন"}]},{"id":"phy1_ch10","chapterLabel":"Ch 10","title":"আদর্শ গ্যাস ও গ্যাসের গতিতত্ত্ব (Ideal Gas & Kinetics)","chunkId":"C8","topics":[{"id":"phy1_ch10_t1","title":"বয়েল, চার্লস ও চাপের সূত্র"},{"id":"phy1_ch10_t2","title":"PV = nRT এবং বয়েল, চার্লস ও অ্যাভোগ্যাড্রোর সমন্বয় সূত্র"},{"id":"phy1_ch10_t3","title":"বর্গমূল গড় বর্গবেগ (RMS Velocity)"},{"id":"phy1_ch10_t4","title":"গ্যাসের স্বাধীনতার মাত্রা ও গতিশক্তি"},{"id":"phy1_ch10_t5","title":"গড় মুক্তপথ"},{"id":"phy1_ch10_t6","title":"আপেক্ষিক আর্দ্রতা"}]}]},{"id":"phy_2nd","name":"Physics 2nd Paper","shortName":"2nd Paper","chapters":[{"id":"phy2_ch1","chapterLabel":"Ch 1","title":"তাপগতিবিদ্যা (Thermodynamics)","chunkId":"C8","topics":[{"id":"phy2_ch1_t1","title":"বিভিন্ন তাপমাত্রিক স্কেলের মধ্যে সম্পর্ক"},{"id":"phy2_ch1_t2","title":"তাপমাত্রিক ধর্ম ব্যবহার করে তাপমাত্রা পরিমাপ"},{"id":"phy2_ch1_t3","title":"ত্রুটিপূর্ণ থার্মোমিটার"},{"id":"phy2_ch1_t4","title":"অন্তঃস্থ শক্তি"},{"id":"phy2_ch1_t5","title":"কৃতকাজ"},{"id":"phy2_ch1_t6","title":"তাপগতিবিদ্যার ১ম সূত্র"},{"id":"phy2_ch1_t7","title":"শক্তির রূপান্তর"},{"id":"phy2_ch1_t8","title":"মোলার আপেক্ষিক তাপ (Cp, Cv)"},{"id":"phy2_ch1_t9","title":"তাপগতীয় প্রক্রিয়া"},{"id":"phy2_ch1_t10","title":"তাপীয় ইঞ্জিন"},{"id":"phy2_ch1_t11","title":"কার্নো ইঞ্জিন ও কার্নো চক্র"},{"id":"phy2_ch1_t12","title":"রেফ্রিজারেটর"},{"id":"phy2_ch1_t13","title":"এনট্রপি"},{"id":"phy2_ch1_t14","title":"ক্যালরিমিতির মূলনীতি"}]},{"id":"phy2_ch2","chapterLabel":"Ch 2","title":"স্থির তড়িৎ (Static Electricity)","chunkId":"C6","topics":[{"id":"phy2_ch2_t1","title":"স্থির তড়িৎ বল ও প্রাবল্য"},{"id":"phy2_ch2_t2","title":"গাউসের সূত্র ও এর সাহায্যে প্রাবল্য নির্ণয়"},{"id":"phy2_ch2_t3","title":"তড়িৎ বিভব"},{"id":"phy2_ch2_t4","title":"গোলকের বিভিন্ন বিন্দুতে তড়িৎ প্রাবল্য ও তড়িৎ বিভব নির্ণয়"},{"id":"phy2_ch2_t5","title":"তড়িৎ বিভবশক্তি"},{"id":"phy2_ch2_t6","title":"বিভব ও প্রাবল্যের সম্পর্ক"},{"id":"phy2_ch2_t7","title":"তড়িৎ দ্বিমেরু"},{"id":"phy2_ch2_t8","title":"ধারক"},{"id":"phy2_ch2_t9","title":"সমান্তরাল পাত ধারক"},{"id":"phy2_ch2_t10","title":"বিবিধ"}]},{"id":"phy2_ch3","chapterLabel":"Ch 3","title":"চল তড়িৎ (Current Electricity)","chunkId":"C6","topics":[{"id":"phy2_ch3_t1","title":"রোধ"},{"id":"phy2_ch3_t2","title":"রোধের শ্রেণি ও সমান্তরাল সমবায়"},{"id":"phy2_ch3_t3","title":"তড়িৎ প্রবাহ"},{"id":"phy2_ch3_t4","title":"বর্তনীতে ওহমের সূত্র"},{"id":"phy2_ch3_t5","title":"তড়িচ্চালক শক্তি ও অভ্যন্তরীণ রোধ"},{"id":"phy2_ch3_t6","title":"বিভব বিভাজন নীতি ও তড়িৎ প্রবাহ বিভাজন নীতি"},{"id":"phy2_ch3_t7","title":"অ্যামিটার ও ভোল্টমিটার"},{"id":"phy2_ch3_t8","title":"অ্যামিটারের পাল্লা বিবর্ধন"},{"id":"phy2_ch3_t9","title":"ভোল্টমিটারের পাল্লা বিবর্ধন"},{"id":"phy2_ch3_t10","title":"তড়িৎ প্রবাহের ফলে উৎপন্ন তাপশক্তি ও তড়িৎ ক্ষমতা"},{"id":"phy2_ch3_t11","title":"বিদ্যুৎ বিল"},{"id":"phy2_ch3_t12","title":"বাল্ব রেটিং"},{"id":"phy2_ch3_t13","title":"কোষের সমবায়"},{"id":"phy2_ch3_t14","title":"কার্শফের সূত্র"},{"id":"phy2_ch3_t15","title":"হুইটস্টোন ব্রিজ নীতি"},{"id":"phy2_ch3_t16","title":"মিটার ব্রিজ"},{"id":"phy2_ch3_t17","title":"বিবিধ"}]},{"id":"phy2_ch4","chapterLabel":"Ch 4","title":"তড়িৎ প্রবাহের চৌম্বক ক্রিয়া (Magnetic Effect of Current)","chunkId":"C6","topics":[{"id":"phy2_ch4_t1","title":"চৌম্বক ফ্লাক্স ঘনত্ব/চৌম্বকক্ষেত্র"},{"id":"phy2_ch4_t2","title":"চৌম্বকক্ষেত্রে গতিশীল চার্জের উপর বল"},{"id":"phy2_ch4_t3","title":"হল বিভব"},{"id":"phy2_ch4_t4","title":"লরেঞ্জ বল"},{"id":"phy2_ch4_t5","title":"চৌম্বকক্ষেত্রে অবস্থিত তড়িৎবাহী তারের উপর প্রযুক্ত বল"},{"id":"phy2_ch4_t6","title":"চৌম্বকক্ষেত্রে অবস্থিত আয়তাকার কুণ্ডলীর উপর টর্ক"},{"id":"phy2_ch4_t7","title":"ইলেকট্রনের গতির জন্য সৃষ্ট চৌম্বকক্ষেত্র"},{"id":"phy2_ch4_t8","title":"ভূ-চৌম্বকত্ব"},{"id":"phy2_ch4_t9","title":"চুম্বক ও চৌম্বক পদার্থ"}]},{"id":"phy2_ch5","chapterLabel":"Ch 5","title":"তাড়িতচৌম্বক আবেশ (EM Induction)","chunkId":"C6","topics":[{"id":"phy2_ch5_t1","title":"ফ্যারাডের সূত্র ও লেঞ্জের সূত্র"},{"id":"phy2_ch5_t2","title":"স্বকীয় আবেশ"},{"id":"phy2_ch5_t3","title":"পারস্পরিক আবেশ"},{"id":"phy2_ch5_t4","title":"দিক পরিবর্তী প্রবাহ"},{"id":"phy2_ch5_t5","title":"ট্রান্সফর্মার"}]},{"id":"phy2_ch6","chapterLabel":"Ch 6","title":"জ্যামিতিক আলোকবিজ্ঞান (Geometrical Optics)","chunkId":"C5","topics":[{"id":"phy2_ch6_t1","title":"আলোর প্রতিফলন, প্রতিসরণ, প্রতিসরণাঙ্ক ও সংকট কোণ"},{"id":"phy2_ch6_t2","title":"প্রিজমে প্রতিসরণ"},{"id":"phy2_ch6_t3","title":"গোলীয় পৃষ্ঠে প্রতিসরণ, লেন্স ও রৈখিক বিবর্ধন"},{"id":"phy2_ch6_t4","title":"লেন্সের ক্ষমতা ও তুল্য লেন্স"},{"id":"phy2_ch6_t5","title":"অণুবীক্ষণ যন্ত্র"},{"id":"phy2_ch6_t6","title":"নভোদূরবীক্ষণ যন্ত্র"}]},{"id":"phy2_ch7","chapterLabel":"Ch 7","title":"ভৌত আলোকবিজ্ঞান (Physical Optics)","chunkId":"C5","topics":[{"id":"phy2_ch7_t1","title":"তাড়িতচৌম্বক তরঙ্গ"},{"id":"phy2_ch7_t2","title":"ব্যতিচার"},{"id":"phy2_ch7_t3","title":"অপবর্তন"},{"id":"phy2_ch7_t4","title":"সমবর্তন"},{"id":"phy2_ch7_t5","title":"তরঙ্গের উপরিপাতন ও তীব্রতা"}]},{"id":"phy2_ch8","chapterLabel":"Ch 8","title":"আধুনিক পদার্থবিজ্ঞানের সূচনা (Modern Physics)","chunkId":"C7","topics":[{"id":"phy2_ch8_t1","title":"দৈর্ঘ্য, ভর ও সময়ের আপেক্ষিকতা"},{"id":"phy2_ch8_t2","title":"শক্তি ভর ও শক্তির রূপান্তর"},{"id":"phy2_ch8_t3","title":"ফোটন"},{"id":"phy2_ch8_t4","title":"এক্স রশ্মির নির্গমন"},{"id":"phy2_ch8_t5","title":"ফটোতড়িৎ ক্রিয়া"},{"id":"phy2_ch8_t6","title":"ডি ব্রগলি তরঙ্গ এবং কণার ভরবেগ"},{"id":"phy2_ch8_t7","title":"কম্পটন প্রভাব ও হাইজেনবার্গের অনিশ্চয়তা নীতি"},{"id":"phy2_ch8_t8","title":"বিবিধ"}]},{"id":"phy2_ch9","chapterLabel":"Ch 9","title":"পরমাণুর মডেল ও নিউক্লিয়ার পদার্থবিজ্ঞান (Nuclear Physics)","chunkId":"C7","topics":[{"id":"phy2_ch9_t1","title":"হাইড্রোজেন পরমাণুর কক্ষপথের ব্যাসার্ধ, ইলেকট্রনের রৈখিক ও কৌণিক বেগ, কৌণিক ভরবেগ ইত্যাদি"},{"id":"phy2_ch9_t2","title":"হাইড্রোজেন কক্ষপথে ইলেকট্রনের স্থিতিশক্তি, গতিশক্তি ও মোট শক্তি"},{"id":"phy2_ch9_t3","title":"ফোটনের কম্পাঙ্ক"},{"id":"phy2_ch9_t4","title":"তেজস্ক্রিয়তা"},{"id":"phy2_ch9_t5","title":"ভরত্রুটি ও বন্ধন শক্তি"},{"id":"phy2_ch9_t6","title":"নিউক্লিয় ফিশন ও ফিউশন"},{"id":"phy2_ch9_t7","title":"বিবিধ"}]},{"id":"phy2_ch10","chapterLabel":"Ch 10","title":"সেমিকন্ডাক্টর ও ইলেকট্রনিক্স (Semiconductors)","chunkId":"C6","topics":[{"id":"phy2_ch10_t1","title":"ডায়োড"},{"id":"phy2_ch10_t2","title":"গতীয় রোধ"},{"id":"phy2_ch10_t3","title":"রেকটিফায়ার বা একমুখীকারক"},{"id":"phy2_ch10_t4","title":"ট্রানজিস্টর"},{"id":"phy2_ch10_t5","title":"ট্রানজিস্টরে কার্শফের সূত্রের প্রয়োগ"},{"id":"phy2_ch10_t6","title":"ডেসিমাল থেকে বাইনারিতে"},{"id":"phy2_ch10_t7","title":"লজিক গেইট"}]},{"id":"phy2_ch11","chapterLabel":"Ch 11","title":"জ্যোতির্বিজ্ঞান (Astronomy)","chunkId":"C14","topics":[{"id":"phy2_ch11_t1","title":"মহাবিশ্বের সৃষ্টি, সম্প্রসারণ ও হাবল বিধি"},{"id":"phy2_ch11_t2","title":"মহাবিশ্বের মূল বস্তু, সৌর ঔজ্জ্বল্য ও কৃষ্ণগহ্বর"},{"id":"phy2_ch11_t3","title":"বিবিধ"}]}]}]},{"id":"chemistry","name":"Chemistry","bengaliName":"রসায়ন","line":"PCM","accentColor":"#0284C7","papers":[{"id":"chem_1st","name":"Chemistry 1st Paper","shortName":"1st Paper","chapters":[{"id":"chem1_ch1","chapterLabel":"Ch 1","title":"ল্যাবরেটরির নিরাপদ ব্যবহার (Safe Use of Lab)","chunkId":"C14","topics":[{"id":"chem1_ch1_t1","title":"ল্যাবরেটরির ব্যবহারবিধি, পোশাক, গ্লাস সামগ্রী পরিষ্কারের কৌশল, আয়তনিক বিশ্লেষণের যন্ত্রপাতি এবং ঘনমাত্রা"},{"id":"chem1_ch1_t2","title":"দ্রব পরিমাপক যন্ত্র (পল বুঙ্গি ব্যালেন্স, সার্টোরিয়াস ব্যালেন্স)"},{"id":"chem1_ch1_t3","title":"বিশ্লেষণ পদ্ধতি, বুনসেন বার্নার, তাপ দেয়ার কৌশল"},{"id":"chem1_ch1_t4","title":"রাসায়নিক দ্রব্য সংরক্ষণ ও ব্যবহারের সতর্কতা"}]},{"id":"chem1_ch2","chapterLabel":"Ch 2","title":"গুণগত রসায়ন (Qualitative Chemistry)","chunkId":"C7","topics":[{"id":"chem1_ch2_t1","title":"পরমাণু ও তার মূল কণিকাসমূহ"},{"id":"chem1_ch2_t2","title":"আইসোটোপ, আইসোটোন, আইসোবার ও আইসোইলেকট্রনিক"},{"id":"chem1_ch2_t3","title":"পারমাণবিক ভর ও আপেক্ষিক পারমাণবিক ভর সংক্রান্ত"},{"id":"chem1_ch2_t4","title":"ভরত্রুটি, তেজস্ক্রিয়তা ও নিউক্লিয়ার বিক্রিয়া"},{"id":"chem1_ch2_t5","title":"অরবিট, অরবিটাল এবং কোয়ান্টাম সংখ্যা সংক্রান্ত"},{"id":"chem1_ch2_t6","title":"ইলেকট্রন বিন্যাসের নিয়ম নীতি সংক্রান্ত"},{"id":"chem1_ch2_t7","title":"কোয়ান্টাম বলবিদ্যা ব্যবহার করে ইলেকট্রনের বিভিন্ন গতীয় রাশি নির্ণয় সংক্রান্ত সমস্যা"},{"id":"chem1_ch2_t8","title":"বর্ণালি ও রিডবার্গ সমীকরণ সংক্রান্ত সমস্যা এবং বর্ণালির ব্যবহার"},{"id":"chem1_ch2_t9","title":"দ্রাব্যতা ও দ্রাব্যতার উপর বিভিন্ন নিয়ামকের প্রভাব"},{"id":"chem1_ch2_t10","title":"দ্রাব্যতা গুণফল ও আয়নিক গুণফল সংক্রান্ত সমস্যা"},{"id":"chem1_ch2_t11","title":"আয়ন শনাক্তকরণ"},{"id":"chem1_ch2_t12","title":"গুণগত রসায়নের প্রয়োগ (বিশোধন প্রণালী)"}]},{"id":"chem1_ch3","chapterLabel":"Ch 3","title":"মৌলের পর্যায়বৃত্ত ধর্ম ও রাসায়নিক বন্ধন (Periodicity & Bonding)","chunkId":"C9","topics":[{"id":"chem1_ch3_t1","title":"পর্যায় সারণি ও অবস্থান নির্ণয় সংক্রান্ত"},{"id":"chem1_ch3_t2","title":"ব্লক মৌলের সাধারণ ধর্ম ও কর্ণ-সম্পর্ক সংক্রান্ত"},{"id":"chem1_ch3_t3","title":"d-ব্লক মৌল, অবস্থান্তর মৌল, জটিল যৌগের সংকরায়ন ও নামকরণ সংক্রান্ত"},{"id":"chem1_ch3_t4","title":"পর্যায়বৃত্ত ধর্ম, পারমাণবিক আকার-ব্যাসার্ধ, আয়নীকরণ শক্তি, ইলেকট্রন আসক্তি, তড়িৎ ঋণাত্মকতা, ধাতব ও অধাতব ধর্ম, গলনাঙ্ক ও স্ফুটনাঙ্ক"},{"id":"chem1_ch3_t5","title":"মৌলের অক্সাইড ধর্ম"},{"id":"chem1_ch3_t6","title":"আয়নিক বন্ধন, সমযোজী বন্ধন, সন্নিবেশ সমযোজী বন্ধন, ধাতব বন্ধন"},{"id":"chem1_ch3_t7","title":"অরবিটাল অধিক্রমণ"},{"id":"chem1_ch3_t8","title":"হাইব্রিডাইজেশন, যৌগের আকৃতি, বন্ধন কোণ, মুক্তজোড় ইলেকট্রন, বন্ধনজোড় ইলেকট্রন, VSEPR তত্ত্ব"},{"id":"chem1_ch3_t9","title":"পোলারায়ন, আয়নিক যৌগে সমযোজী বৈশিষ্ট্য, ফাজানের নীতি, পোলারিটি, সমযোজী যৌগে আয়নিক বৈশিষ্ট্য"},{"id":"chem1_ch3_t10","title":"হাইড্রোজেন বন্ধন, ভ্যানডার ওয়ালস্ বন্ধন"},{"id":"chem1_ch3_t11","title":"আকরিক, গুরুত্বপূর্ণ যৌগ, গুরুত্বপূর্ণ যৌগের গাঠনিক ও রাসায়নিক সংকেত, রাসায়নিক বিক্রিয়া, বিবিধ"}]},{"id":"chem1_ch4","chapterLabel":"Ch 4","title":"রাসায়নিক পরিবর্তন (Chemical Changes)","chunkId":"C10","topics":[{"id":"chem1_ch4_t1","title":"রাসায়নিক বিক্রিয়া ও গ্রিন কেমিস্ট্রি"},{"id":"chem1_ch4_t2","title":"বিক্রিয়ার হার ও হার ধ্রুবক সংক্রান্ত সমস্যা"},{"id":"chem1_ch4_t3","title":"বিক্রিয়ার হার ও হার ধ্রুবকের উপর প্রভাব বিস্তারকারী নিয়ামক"},{"id":"chem1_ch4_t4","title":"বিক্রিয়ার ক্রম"},{"id":"chem1_ch4_t5","title":"রাসায়নিক সাম্যাবস্থা, লা-শাতেলিয়ারের নীতি ও ভ্যান্ট হফের সমীকরণ"},{"id":"chem1_ch4_t6","title":"সাম্যধ্রুবক Kp ও Kc সংক্রান্ত সমস্যা"},{"id":"chem1_ch4_t7","title":"এসিড ও ক্ষারক"},{"id":"chem1_ch4_t8","title":"পানির আয়নিক গুণফল সংক্রান্ত"},{"id":"chem1_ch4_t9","title":"এসিড ও ক্ষারের বিয়োজন ধ্রুবক সংক্রান্ত সমস্যা"},{"id":"chem1_ch4_t10","title":"pH, pOH সংক্রান্ত সমস্যা"},{"id":"chem1_ch4_t11","title":"বাফার দ্রবণ সংক্রান্ত সমস্যা"},{"id":"chem1_ch4_t12","title":"তাপ রসায়ন"}]},{"id":"chem1_ch5","chapterLabel":"Ch 5","title":"কর্মমুখী রসায়ন (Vocational Chemistry)","chunkId":"C11","topics":[{"id":"chem1_ch5_t1","title":"খাদ্য নিরাপত্তা, ফুড প্রিজারভেটিভস্"},{"id":"chem1_ch5_t2","title":"মিশ্রণ, দুধ ও দুগ্ধজাত পদার্থ"},{"id":"chem1_ch5_t3","title":"টয়লেট্রিজ ও পারফিউমারি"},{"id":"chem1_ch5_t4","title":"ভিনেগার"}]}]},{"id":"chem_2nd","name":"Chemistry 2nd Paper","shortName":"2nd Paper","chapters":[{"id":"chem2_ch1","chapterLabel":"Ch 1","title":"পরিবেশ রসায়ন (Environmental Chemistry)","chunkId":"C8","topics":[{"id":"chem2_ch1_t1","title":"বয়েল, চার্লস, গে-লুসাক ও অ্যাভোগ্যাড্রো সূত্র, গ্যাসের সমন্বয় সূত্র ও আদর্শ গ্যাস সমীকরণ সংক্রান্ত সমস্যা, গ্যাসের ঘনত্ব সংক্রান্ত সমস্যা"},{"id":"chem2_ch1_t2","title":"গ্রাহামের গ্যাস ব্যাপন সূত্র সংক্রান্ত সমস্যা"},{"id":"chem2_ch1_t3","title":"ডাল্টনের আংশিক চাপ সূত্র সংক্রান্ত সমস্যা"},{"id":"chem2_ch1_t4","title":"গ্যাসের গতীয় তত্ত্ব, গ্যাসের গতীয় সমীকরণ সংক্রান্ত সমস্যা"},{"id":"chem2_ch1_t5","title":"আদর্শ ও বাস্তব গ্যাস সংক্রান্ত সমস্যা ও জুল থমসন প্রভাব"},{"id":"chem2_ch1_t6","title":"এসিড ক্ষারক মতবাদ"},{"id":"chem2_ch1_t7","title":"পানির বিশুদ্ধতার মানদণ্ড: DO, BOD, COD সংক্রান্ত সমস্যা ও এসিড বৃষ্টি"},{"id":"chem2_ch1_t8","title":"N₂ ফিক্সেশন, গ্রিন হাউজ গ্যাস, দূষক, ভারী ধাতু ও বিবিধ"}]},{"id":"chem2_ch2","chapterLabel":"Ch 2","title":"জৈব রসায়ন (Organic Chemistry)","chunkId":"C11","topics":[{"id":"chem2_ch2_t1","title":"জৈব যৌগ, সমগোত্রীয় শ্রেণি ও কার্যকরী মূলক"},{"id":"chem2_ch2_t2","title":"নামকরণ"},{"id":"chem2_ch2_t3","title":"সমাণুতা: গাঠনিক সমাণুতা ও স্টেরিও সমাণুতা"},{"id":"chem2_ch2_t4","title":"বন্ধন বিভাজন, বিকারক, বৈশিষ্ট্যপূর্ণ বিক্রিয়া"},{"id":"chem2_ch2_t5","title":"অ্যালিফেটিক হাইড্রোকার্বন: অ্যালকেন, অ্যালকিন, অ্যালকাইন"},{"id":"chem2_ch2_t6","title":"অ্যালকাইল হ্যালাইড, অ্যারাইল হ্যালাইড, নিউক্লিওফিলিক প্রতিস্থাপন বিক্রিয়া, অপসারণ বিক্রিয়া, হ্যালোফরম"},{"id":"chem2_ch2_t7","title":"অ্যালকোহল ও ইথার"},{"id":"chem2_ch2_t8","title":"কার্বনিল যৌগ: অ্যালডিহাইড, কিটোন"},{"id":"chem2_ch2_t9","title":"জৈব এসিড ও জাতক, অ্যামিন"},{"id":"chem2_ch2_t10","title":"অ্যারোমেটিক হাইড্রোকার্বন: বেনজিন, টলুইন এবং বেনজিন ও টলুইনের ইলেকট্রোফিলিক প্রতিস্থাপন বিক্রিয়া"},{"id":"chem2_ch2_t11","title":"অ্যানিলিন, ডায়াজোনিয়াম লবণ"},{"id":"chem2_ch2_t12","title":"ফেনল, গ্লিসারিন, নাইট্রোগ্লিসারিন, TNT, প্যারাসিটামল, ডেটল, অ্যাসপিরিন"},{"id":"chem2_ch2_t13","title":"IR Spectroscopy, জৈব যৌগের বিশুদ্ধতার মানদণ্ড"},{"id":"chem2_ch2_t14","title":"পলিমার ও প্লাস্টিসিটি"},{"id":"chem2_ch2_t15","title":"বায়ো অণুসমূহের রসায়ন"},{"id":"chem2_ch2_t16","title":"রূপান্তর, শূন্যস্থান পূরণ, বিক্রিয়া সম্পূর্ণ করা, গুরুত্বপূর্ণ যৌগ, বিবিধ যৌগের ব্যবহার, গাঠনিক সংকেত, বিবিধ"},{"id":"chem2_ch2_t17","title":"Name Reactions: উর্টজ, ডিকার্বক্সিলেশন, ফ্রিডেল ক্রাফট, বেয়ার পরীক্ষা, ওজোনোলাইসিস, মার্কনিকভ/খারাশ নীতি, স্যান্ডমেয়ার, ডাউ পদ্ধতি, রাইমার-টাইম্যান, কোব বিক্রিয়া, ক্যানিজারো, অ্যালডল ঘনীভবন, লুকাস টেস্ট, হ্যালোফর্ম, টলেন/ফেইলিং টেস্ট, হফম্যান ডিগ্রেডেশন, 2,4-DNPH, কার্বিল অ্যামিন, ডায়াজোকরণ"}]},{"id":"chem2_ch3","chapterLabel":"Ch 3","title":"পরিমাণগত রসায়ন (Quantitative Chemistry)","chunkId":"C10","topics":[{"id":"chem2_ch3_t1","title":"রাসায়নিক গণনা সংক্রান্ত সমস্যা"},{"id":"chem2_ch3_t2","title":"সমীকরণ বিষয়ক গণনা সংক্রান্ত সমস্যা"},{"id":"chem2_ch3_t3","title":"ঘনমাত্রা সংক্রান্ত সমস্যা"},{"id":"chem2_ch3_t4","title":"এসিড-ক্ষার টাইট্রেশন সংক্রান্ত সমস্যা"},{"id":"chem2_ch3_t5","title":"জারণ-বিজারণ, সমীকরণ সমতাকরণ, জারণ-বিজারণ টাইট্রেশন ভিত্তিক গাণিতিক সমস্যা"},{"id":"chem2_ch3_t6","title":"আয়োডিমিতি ও আয়োডোমিতি সংক্রান্ত সমস্যা"},{"id":"chem2_ch3_t7","title":"বিয়ার-ল্যাম্বার্ট সূত্র"},{"id":"chem2_ch3_t8","title":"পদার্থের পরিমাণগত বিশ্লেষণ ও বিবিধ"}]},{"id":"chem2_ch4","chapterLabel":"Ch 4","title":"তড়িৎ রসায়ন (Electrochemistry)","chunkId":"C10","topics":[{"id":"chem2_ch4_t1","title":"তড়িৎ বিশ্লেষ্যের পরিবাহিতা"},{"id":"chem2_ch4_t2","title":"তড়িৎ বিশ্লেষণ কোষ"},{"id":"chem2_ch4_t3","title":"ফ্যারাডের সূত্র সংক্রান্ত সমস্যা"},{"id":"chem2_ch4_t4","title":"তড়িৎ রাসায়নিক কোষ"},{"id":"chem2_ch4_t5","title":"তড়িৎদ্বার বিভব, কোষ বিভব, গিবসের মুক্ত শক্তি ও কোষ বিভবের সম্পর্ক সংক্রান্ত সমস্যা"},{"id":"chem2_ch4_t6","title":"নার্নস্ট সমীকরণ সংক্রান্ত সমস্যা"},{"id":"chem2_ch4_t7","title":"ব্যাটারি, ফুয়েল এবং ফুয়েল সেলের প্রকারভেদ"}]},{"id":"chem2_ch5","chapterLabel":"Ch 5","title":"অর্থনৈতিক রসায়ন (Economic Chemistry)","chunkId":"C14","topics":[{"id":"chem2_ch5_t1","title":"প্রাকৃতিক গ্যাস, কয়লা, ইউরিয়া"},{"id":"chem2_ch5_t2","title":"রসায়ন শিল্প: কাচ, সিরামিক, পাল্প-পেপার, সিমেন্ট ও চামড়া ট্যানিং"},{"id":"chem2_ch5_t3","title":"দূষণ ও দূষণ নিয়ন্ত্রণ, ন্যানো কণা এবং বিবিধ"}]}]}]},{"id":"math","name":"Higher Mathematics","bengaliName":"উচ্চতর গণিত","line":"PCM","accentColor":"#7C3AED","papers":[{"id":"math_1st","name":"Math 1st Paper","shortName":"1st Paper","chapters":[{"id":"math1_ch1","chapterLabel":"Ch 1","title":"ম্যাট্রিক্স ও নির্ণায়ক (Matrices & Determinants)","chunkId":"C1","topics":[{"id":"math1_ch1_t1","title":"ম্যাট্রিক্সের প্রকারভেদ সংক্রান্ত"},{"id":"math1_ch1_t2","title":"ম্যাট্রিক্সের যোগ-বিয়োগ-গুণ সংক্রান্ত"},{"id":"math1_ch1_t3","title":"ম্যাট্রিক্সের সমতা সংক্রান্ত"},{"id":"math1_ch1_t4","title":"ম্যাট্রিক্সের ভুক্তি নির্ণয় সংক্রান্ত"},{"id":"math1_ch1_t5","title":"নির্ণায়কের অনুরাশি সংক্রান্ত"},{"id":"math1_ch1_t6","title":"নির্ণায়কের সহগুণক সংক্রান্ত"},{"id":"math1_ch1_t7","title":"ব্যতিক্রমী ম্যাট্রিক্স সংক্রান্ত"},{"id":"math1_ch1_t8","title":"অব্যতিক্রমী ম্যাট্রিক্স সংক্রান্ত"},{"id":"math1_ch1_t9","title":"ইনভার্স/বিপরীত ম্যাট্রিক্স সংক্রান্ত"},{"id":"math1_ch1_t10","title":"নির্ণায়ক সম্বলিত অভেদ নির্ণয়"},{"id":"math1_ch1_t11","title":"নির্ণায়ক সম্বলিত মান নির্ণয়"},{"id":"math1_ch1_t12","title":"অব্যতিক্রমী ম্যাট্রিক্সের নির্ণায়কের মান সংক্রান্ত"},{"id":"math1_ch1_t13","title":"নির্ণায়কবিশিষ্ট সমীকরণ সমাধান"},{"id":"math1_ch1_t14","title":"বহুচলকবিশিষ্ট সমীকরণ জোটের সমাধান (Cramer's Rule, board favorite!)"},{"id":"math1_ch1_t15","title":"Characteristics Equation সংক্রান্ত"}]},{"id":"math1_ch2","chapterLabel":"Ch 2","title":"ভেক্টর (Vector)","chunkId":"C3","topics":[{"id":"math1_ch2_t1","title":"মান ও অন্তর্ভুক্ত কোণ নির্ণয় সংক্রান্ত"},{"id":"math1_ch2_t2","title":"একক ভেক্টর সংক্রান্ত"},{"id":"math1_ch2_t3","title":"লম্ব ও সমান্তরাল ভেক্টর সংক্রান্ত"},{"id":"math1_ch2_t4","title":"উপাংশ ও অভিক্ষেপ সংক্রান্ত"},{"id":"math1_ch2_t5","title":"ক্ষেত্রফল ও আয়তন সংক্রান্ত"},{"id":"math1_ch2_t6","title":"সমতলীয় ভেক্টর সংক্রান্ত"},{"id":"math1_ch2_t7","title":"ত্রিমাত্রিক স্থানাঙ্ক, সরলরেখার ভেক্টর এবং কার্তেসীয় সমীকরণ সংক্রান্ত"},{"id":"math1_ch2_t8","title":"প্রমাণ সংক্রান্ত"}]},{"id":"math1_ch3","chapterLabel":"Ch 3","title":"সরলরেখা (Straight Lines)","chunkId":"C4","topics":[{"id":"math1_ch3_t1","title":"কার্তেসীয় ও পোলার স্থানাঙ্ক সংক্রান্ত"},{"id":"math1_ch3_t2","title":"দুইটি বিন্দুর দূরত্ব সম্পর্কিত"},{"id":"math1_ch3_t3","title":"বিভাগ বিন্দু ও অনুপাত সংক্রান্ত"},{"id":"math1_ch3_t4","title":"ক্ষেত্রফল সংক্রান্ত"},{"id":"math1_ch3_t5","title":"ঢাল সংক্রান্ত"},{"id":"math1_ch3_t6","title":"বিভিন্ন ধরনের সরলরেখার সমীকরণ নির্ণয় সংক্রান্ত"},{"id":"math1_ch3_t7","title":"দুইটি সমীকরণ (x ও y এর একঘাত) একই সরলরেখা নির্দেশ করার শর্ত"},{"id":"math1_ch3_t8","title":"তিনটি রেখা সমবিন্দু হবার শর্ত"},{"id":"math1_ch3_t9","title":"(x - x₁)/cos θ = (y - y₁)/sin θ = ±r সূত্র সংক্রান্ত"},{"id":"math1_ch3_t10","title":"সঞ্চারপথের সমীকরণ সংক্রান্ত"},{"id":"math1_ch3_t11","title":"সমান্তরাল ও লম্ব হবার শর্ত ও সমীকরণ নির্ণয়"},{"id":"math1_ch3_t12","title":"দুইটি সরলরেখার ছেদবিন্দুগামী অপর একটি সরলরেখার সমীকরণ সংক্রান্ত"},{"id":"math1_ch3_t13","title":"ত্রিভুজের বিভিন্ন ধরনের কেন্দ্র নির্ণয় সংক্রান্ত"},{"id":"math1_ch3_t14","title":"সমান্তরাল রেখাদ্বয়ের মধ্যবর্তী দূরত্ব নির্ণয় সংক্রান্ত"},{"id":"math1_ch3_t15","title":"রেখার সাপেক্ষে বিন্দুর অবস্থান নির্ণয়"},{"id":"math1_ch3_t16","title":"লম্ব দূরত্ব নির্ণয় সংক্রান্ত"},{"id":"math1_ch3_t17","title":"দুটি রেখার অন্তর্ভুক্ত কোণ নির্ণয় সংক্রান্ত"},{"id":"math1_ch3_t18","title":"প্রতিবিম্ব নির্ণয় সংক্রান্ত"},{"id":"math1_ch3_t19","title":"কোণের সমদ্বিখণ্ডকদ্বয়ের সমীকরণ এবং কোণের সাপেক্ষে বিভিন্ন বিন্দুর অবস্থান সংক্রান্ত"},{"id":"math1_ch3_t20","title":"বিবিধ"}]},{"id":"math1_ch4","chapterLabel":"Ch 4","title":"বৃত্ত (Circles)","chunkId":"C4","topics":[{"id":"math1_ch4_t1","title":"বৃত্তের কেন্দ্র, ব্যাসার্ধ ও ক্ষেত্রফল নির্ণয়"},{"id":"math1_ch4_t2","title":"বৃত্ত হওয়ার শর্ত"},{"id":"math1_ch4_t3","title":"বৃত্তের পরামিতিক সমীকরণ"},{"id":"math1_ch4_t4","title":"বৃত্তের কেন্দ্র দেওয়া আছে এবং অন্য কোনো বিন্দু দিয়ে যায়"},{"id":"math1_ch4_t5","title":"অক্ষকে স্পর্শ করলে বৃত্তের সমীকরণ নির্ণয়"},{"id":"math1_ch4_t6","title":"বৃত্ত x ও y অক্ষ থেকে কী পরিমাণ অংশ ছেদ করে তা নির্ণয়"},{"id":"math1_ch4_t7","title":"ব্যাসের প্রান্তবিন্দু দেওয়া থাকলে তা থেকে বৃত্তের সমীকরণ নির্ণয় সংক্রান্ত"},{"id":"math1_ch4_t8","title":"তিন বিন্দুগামী বৃত্তের সমীকরণ নির্ণয়"},{"id":"math1_ch4_t9","title":"বৃত্তের সমীকরণ নির্ণয় যার কেন্দ্র বিভিন্ন রেখার উপর অবস্থিত"},{"id":"math1_ch4_t10","title":"সরলরেখা বৃত্তকে স্পর্শ করার শর্ত সংক্রান্ত"},{"id":"math1_ch4_t11","title":"বৃত্ত একটি নির্দিষ্ট রেখাকে স্পর্শ করলে তা হতে বৃত্তের সমীকরণ নির্ণয় সংক্রান্ত"},{"id":"math1_ch4_t12","title":"কোনো রেখার উপর লম্ব, সমান্তরাল বা অন্য কোনো শর্তযুক্ত বৃত্তের স্পর্শকের সমীকরণ নির্ণয়"},{"id":"math1_ch4_t13","title":"বৃত্তের জ্যা-এর দৈর্ঘ্য/সমীকরণ নির্ণয় সংক্রান্ত"},{"id":"math1_ch4_t14","title":"বৃত্তের একটি জ্যা-এর অন্তর্বিভক্তকারী বিন্দুর স্থানাঙ্ক দেওয়া থাকলে জ্যা-এর সমীকরণ নির্ণয় সংক্রান্ত"},{"id":"math1_ch4_t15","title":"বৃত্তের সাপেক্ষে বিন্দুর অবস্থান"},{"id":"math1_ch4_t16","title":"বৃত্তের উপরস্থ কোনো বিন্দুতে স্পর্শক এবং অভিলম্বের সমীকরণ"},{"id":"math1_ch4_t17","title":"একটি সরলরেখাকে একটি নির্দিষ্ট বিন্দুতে স্পর্শ করে এবং বৃত্তটি একটি নির্দিষ্ট বিন্দুগামী সংক্রান্ত"},{"id":"math1_ch4_t18","title":"বৃত্তকে নির্দিষ্ট বিন্দুতে স্পর্শ করে বৃত্তের বহিঃস্থ বিন্দু হতে বৃত্তের উপর অঙ্কিত স্পর্শকদ্বয়ের দৈর্ঘ্য"},{"id":"math1_ch4_t19","title":"বৃত্তের বহিঃস্থ কোন বিন্দু থেকে অঙ্কিত বৃত্তের স্পর্শকের সমীকরণ নির্ণয়"},{"id":"math1_ch4_t20","title":"সরলরেখা ও বৃত্তের অন্তর্ভুক্ত কোণ নির্ণয় সংক্রান্ত"},{"id":"math1_ch4_t21","title":"সঞ্চারপথের সমীকরণ নির্ণয় সংক্রান্ত"},{"id":"math1_ch4_t22","title":"বৃত্তের সাপেক্ষে বৃত্তের অবস্থান এবং ২টি বৃত্ত স্পর্শ করে সংক্রান্ত"},{"id":"math1_ch4_t23","title":"মৌলিক অক্ষ, সাধারণ জ্যা ও স্পর্শবিন্দুগামী সাধারণ স্পর্শক সম্পর্কিত"},{"id":"math1_ch4_t24","title":"বৃত্তের পোলার সমীকরণ সম্পর্কিত"},{"id":"math1_ch4_t25","title":"বিবিধ"}]},{"id":"math1_ch5","chapterLabel":"Ch 5","title":"বিন্যাস ও সমাবেশ (Permutation & Combination)","chunkId":"C13","topics":[{"id":"math1_ch5_t1","title":"ⁿPᵣ এর সূত্র ব্যবহার করে n ও r এর মান নির্ণয় সংক্রান্ত"},{"id":"math1_ch5_t2","title":"n সংখ্যক বিভিন্ন বর্ণের (জিনিসের) সবগুলো নিয়ে মোট সাজানোর উপায় সংখ্যা"},{"id":"math1_ch5_t3","title":"কতগুলো বস্তু বা বর্ণ একত্রে রেখে বা একত্রে না রেখে বিন্যাস সংক্রান্ত"},{"id":"math1_ch5_t4","title":"কতগুলো বস্তু বা বর্ণের যেকোন দুইটিকে কখনো পাশাপাশি না রেখে সংক্রান্ত"},{"id":"math1_ch5_t5","title":"কোন কিছু অবস্থান পরিবর্তন করবে না সংক্রান্ত"},{"id":"math1_ch5_t6","title":"কতগুলো বস্তু বা বর্ণ বা সংখ্যা নির্দিষ্ট স্থান দখল করবে সংক্রান্ত"},{"id":"math1_ch5_t7","title":"পতাকা ব্যবহার করে সংকেত তৈরি সংক্রান্ত"},{"id":"math1_ch5_t8","title":"চক্র বিন্যাস"},{"id":"math1_ch5_t9","title":"পুনরাবৃত্তিমূলক বিন্যাস"},{"id":"math1_ch5_t10","title":"সংখ্যা গঠন সংক্রান্ত"},{"id":"math1_ch5_t11","title":"n-তম সংখ্যা নির্ণয়"},{"id":"math1_ch5_t12","title":"ⁿCᵣ এর সূত্র ব্যবহার করে n ও r এর মান নির্ণয়"},{"id":"math1_ch5_t13","title":"বাছাই করা, দল গঠন, কমিটি গঠন ইত্যাদি সংক্রান্ত"},{"id":"math1_ch5_t14","title":"কিছু জিনিসকে গ্রহণ বা বর্জন সংক্রান্ত"},{"id":"math1_ch5_t15","title":"করমর্দন করা/উপহার দেওয়া/যাওয়া-আসার টিকেট তৈরি সংক্রান্ত"},{"id":"math1_ch5_t16","title":"এক বা একাধিক বস্তুর বাছাই সংক্রান্ত"},{"id":"math1_ch5_t17","title":"দল গঠন, ত্রিভুজ গঠন, চতুর্ভুজ গঠন ইত্যাদি সংক্রান্ত"},{"id":"math1_ch5_t18","title":"সমাবেশের মাধ্যমে শব্দ সংখ্যা গঠন"}]},{"id":"math1_ch6","chapterLabel":"Ch 6","title":"ত্রিকোণমিতিক অনুপাত (Trigonometric Ratios)","chunkId":"C2","topics":[{"id":"math1_ch6_t1","title":"ত্রিকোণমিতিক অভেদ সংক্রান্ত"},{"id":"math1_ch6_t2","title":"ত্রিকোণমিতিক সমীকরণ সংক্রান্ত"},{"id":"math1_ch6_t3","title":"কোণ ও বৃত্ত সংক্রান্ত"},{"id":"math1_ch6_t4","title":"বৃত্তক্ষেত্র ও বৃত্তকলার ক্ষেত্রফল সংক্রান্ত"},{"id":"math1_ch6_t5","title":"অন্যান্য ক্ষেত্রফল সংক্রান্ত"},{"id":"math1_ch6_t6","title":"ত্রিকোণমিতিক ফাংশনের মৌলিক পর্যায় সংক্রান্ত"}]},{"id":"math1_ch7","chapterLabel":"Ch 7","title":"সংযুক্ত ও যৌগিক কোণ (Compound Angles)","chunkId":"C2","topics":[{"id":"math1_ch7_t1","title":"সংযুক্ত কোণ সম্বলিত ত্রিকোণমিতিক রাশি"},{"id":"math1_ch7_t2","title":"ধারা সংক্রান্ত"},{"id":"math1_ch7_t3","title":"যৌগিক কোণ সম্বলিত ত্রিকোণমিতিক রাশি"},{"id":"math1_ch7_t4","title":"গুণিতক কোণের ত্রিকোণমিতিক অনুপাত সংক্রান্ত"},{"id":"math1_ch7_t5","title":"উপগুণিতক কোণের ত্রিকোণমিতির অনুপাত সংক্রান্ত"},{"id":"math1_ch7_t6","title":"ত্রিকোণমিতিক অভেদাবলি সংক্রান্ত"},{"id":"math1_ch7_t7","title":"শর্ত সাপেক্ষে ত্রিভুজের বিভিন্ন অজানা রাশির মান নির্ণয়"},{"id":"math1_ch7_t8","title":"শর্ত সাপেক্ষে প্রমাণ"},{"id":"math1_ch7_t9","title":"শর্ত সাপেক্ষে ত্রিভুজের প্রকৃতি নির্ণয়"}]},{"id":"math1_ch8","chapterLabel":"Ch 8","title":"ফাংশন ও লেখচিত্র (Functions & Graphs)","chunkId":"C2","topics":[{"id":"math1_ch8_t1","title":"সেট ও ফাংশনের মান নির্ণয় ও প্রমাণ সংক্রান্ত"},{"id":"math1_ch8_t2","title":"ফাংশনের ডোমেন ও রেঞ্জ নির্ণয় সংক্রান্ত"},{"id":"math1_ch8_t3","title":"এক-এক ও সার্বিক ফাংশন নির্ণয় সংক্রান্ত"},{"id":"math1_ch8_t4","title":"বিপরীত ফাংশন নির্ণয় সংক্রান্ত"},{"id":"math1_ch8_t5","title":"সংযোজিত ফাংশন নির্ণয় সংক্রান্ত"}]},{"id":"math1_ch9","chapterLabel":"Ch 9","title":"অন্তরীকরণ (Differentiation)","chunkId":"C2","topics":[{"id":"math1_ch9_t1","title":"লিমিটের অস্তিত্বশীলতা কেন্দ্রিক"},{"id":"math1_ch9_t2","title":"বিচ্ছিন্নতা ও অবিচ্ছিন্নতা"},{"id":"math1_ch9_t3","title":"লিমিট পরিবর্তন করে (x = a + h) লিমিটের মান নির্ণয়"},{"id":"math1_ch9_t4","title":"হরে/লবে বর্গমূল সংবলিত পদটির অনুবন্ধী দিয়ে লব ও হরকে গুণ করে লিমিট নির্ণয়"},{"id":"math1_ch9_t5","title":"lim (x→a) (xⁿ - aⁿ)/(x - a) আকারের লিমিটের মান নির্ণয়"},{"id":"math1_ch9_t6","title":"সূচক, লগারিদম এবং ধারা সংক্রান্ত"},{"id":"math1_ch9_t7","title":"ত্রিকোণমিতিক ফাংশন বা বিপরীত ত্রিকোণমিতিক ফাংশন এর লিমিট নির্ণয়"},{"id":"math1_ch9_t8","title":"মিশ্র ফাংশন"},{"id":"math1_ch9_t9","title":"x এর মান অসীমের দিকে ধাবিত হলে লিমিটের মান নির্ণয়"},{"id":"math1_ch9_t10","title":"Exponential Form"},{"id":"math1_ch9_t11","title":"সীমাস্থ মান থেকে অজানা রাশির মান নির্ণয়"},{"id":"math1_ch9_t12","title":"মূল নিয়মে অন্তরক সহগ নির্ণয়"},{"id":"math1_ch9_t13","title":"ফাংশনকে সরলীকরণ করে অন্তরীকরণ"},{"id":"math1_ch9_t14","title":"সংযোজিত ফাংশনের অন্তরক সহগ নির্ণয় (Chain Rule)"},{"id":"math1_ch9_t15","title":"বিপরীত ত্রিকোণমিতিক ফাংশনের অন্তরীকরণ"},{"id":"math1_ch9_t16","title":"ত্রিকোণমিতিক প্রতিস্থাপন"},{"id":"math1_ch9_t17","title":"সূচক ফাংশন সমাধানে লগারিদম প্রয়োগ"},{"id":"math1_ch9_t18","title":"অব্যক্ত ফাংশন"},{"id":"math1_ch9_t19","title":"পরামিতিক সমীকরণের অন্তরীকরণ"},{"id":"math1_ch9_t20","title":"ফাংশনের সাপেক্ষে ফাংশনের অন্তরক সহগ নির্ণয়"},{"id":"math1_ch9_t21","title":"অসীম পর্যন্ত চলতে থাকা ফাংশনের অন্তরীকরণ"},{"id":"math1_ch9_t22","title":"n-তম অন্তরক সহগ নির্ণয়"},{"id":"math1_ch9_t23","title":"পর্যায়ক্রমিক অন্তরীকরণ করে প্রমাণ ও মান নির্ণয় সংক্রান্ত (Admission Written-এর জন্য অত্যন্ত গুরুত্বপূর্ণ)"},{"id":"math1_ch9_t24","title":"স্পর্শক ও অভিলম্ব নির্ণয়"},{"id":"math1_ch9_t25","title":"অন্তরীকরণের ব্যবহারিক প্রয়োগ"},{"id":"math1_ch9_t26","title":"গুরুমান ও লঘুমান নির্ণয়"},{"id":"math1_ch9_t27","title":"সর্বোচ্চ বা সর্বনিম্ন মানের ব্যবহারিক প্রয়োগ"}]},{"id":"math1_ch10","chapterLabel":"Ch 10","title":"যোগজীকরণ (Integration)","chunkId":"C2","topics":[{"id":"math1_ch10_t1","title":"∫ f(ax + b) dx আকৃতির"},{"id":"math1_ch10_t2","title":"সরলীকরণ (ত্রিকোণমিতিক/বীজগাণিতিক সংক্রান্ত)"},{"id":"math1_ch10_t3","title":"সাধারণভাবে প্রতিস্থাপন পদ্ধতির ব্যবহার"},{"id":"math1_ch10_t4","title":"aˣ এবং eˣ সম্পর্কিত"},{"id":"math1_ch10_t5","title":"∫ sin²(ax + b)dx, ∫ cos²(ax + b)dx, ∫ sin²(ax + b) sin(cx + d)dx ইত্যাদি সংক্রান্ত"},{"id":"math1_ch10_t6","title":"∫ dx/(1 ± sin ax) এবং ∫ dx/(1 ± cos ax) আকারের"},{"id":"math1_ch10_t7","title":"∫ sinⁿ x dx এবং ∫ cosⁿ x dx আকারের"},{"id":"math1_ch10_t8","title":"∫ sinᵐ x · cosⁿ x dx আকারের"},{"id":"math1_ch10_t9","title":"∫ tanⁿ x · sec² x dx এবং ∫ cotⁿ x · csc² x dx আকারের"},{"id":"math1_ch10_t10","title":"∫ f'(x)/f(x) dx এবং ∫ f'(x)/√f(x) dx আকৃতির"},{"id":"math1_ch10_t11","title":"a² + x², a² - x² এবং x² - a² এর ক্ষেত্রে প্রতিস্থাপন পদ্ধতি"},{"id":"math1_ch10_t12","title":"∫ dx/√(ax² + bx + c) আকারের"},{"id":"math1_ch10_t13","title":"∫ (px + q)/(ax² + bx + c) dx, ∫ (px + q)/√(ax² + bx + c) dx এবং ∫ (px + q)√(ax² + bx + c) dx আকারের"},{"id":"math1_ch10_t14","title":"∫ dx/((px + q)√(ax² + bx + c)) আকারের"},{"id":"math1_ch10_t15","title":"∫ 1/(x^(1/n) + x^(1/m)) dx আকৃতির, যেখানে m > n"},{"id":"math1_ch10_t16","title":"∫ dx/(a + be^(mx)) এবং ∫ dx/(a + be^(-mx)) আকৃতির"},{"id":"math1_ch10_t17","title":"∫ (x² ± 1)/(x⁴ + kx² + 1) dx আকারের"},{"id":"math1_ch10_t18","title":"∫ dx/(a sin² x + b cos² x + c) আকারের"},{"id":"math1_ch10_t19","title":"∫ dx/(a + b sin x), ∫ dx/(a + b cos x) এবং ∫ dx/(a sin x + b cos x) আকারের"},{"id":"math1_ch10_t20","title":"∫ dx/(a sin x + b cos x + c) আকারের"},{"id":"math1_ch10_t21","title":"∫ dx/(g(x)√h(x)) আকৃতির (যেখানে g(x) ও h(x) বহুপদী ফাংশন)"},{"id":"math1_ch10_t22","title":"অংশক্রমে সমাকলন (Integration by Parts)"},{"id":"math1_ch10_t23","title":"∫ dx/(x(a + bxⁿ)) আকারের"},{"id":"math1_ch10_t24","title":"∫ e^(ax) sin(bx + c) dx এবং ∫ e^(ax) cos(bx + c) dx আকৃতি"},{"id":"math1_ch10_t25","title":"অংশক্রমে সমাকলনের ক্ষেত্রে ∫ e^(ax)[af(x) + f'(x)] dx আকৃতি"},{"id":"math1_ch10_t26","title":"আংশিক ভগ্নাংশের সাহায্যে সমাকলন"},{"id":"math1_ch10_t27","title":"নির্দিষ্ট যোগজ সম্পর্কিত মূল উপপাদ্য এর প্রয়োগ"},{"id":"math1_ch10_t28","title":"∫_a^b f(x)dx = ∫_a^b f(a + b - x)dx এবং ∫_0^a f(x)dx = ∫_0^a f(a - x)dx ধর্মের ব্যবহার"},{"id":"math1_ch10_t29","title":"যুগ্ম ও অযুগ্ম ফাংশনের ক্ষেত্রে"},{"id":"math1_ch10_t30","title":"f(2a - x) = f(x) বা f(2a - x) = -f(x) সংক্রান্ত"},{"id":"math1_ch10_t31","title":"∫ f(x)dx এর মান দেওয়া থাকলে ∫ f(cx + d)dx এর মান নির্ণয়"},{"id":"math1_ch10_t32","title":"কয়েকটি পরমমান ফাংশনের সমাকলন"},{"id":"math1_ch10_t33","title":"∫ e^(mx)dx এবং ∫ a^(mx)dx আকৃতির"},{"id":"math1_ch10_t34","title":"নির্দিষ্ট যোগজ ব্যবহার করে ক্ষেত্রফল নির্ণয় সংক্রান্ত"}]}]},{"id":"math_2nd","name":"Math 2nd Paper","shortName":"2nd Paper","chapters":[{"id":"math2_ch1","chapterLabel":"Ch 1","title":"বাস্তব সংখ্যা ও অসমতা (Real Numbers & Inequality)","chunkId":"C12","topics":[{"id":"math2_ch1_t1","title":"পরমমান ব্যতীত প্রকাশ সংক্রান্ত"},{"id":"math2_ch1_t2","title":"বাস্তব সংখ্যার প্রমাণ সংক্রান্ত"},{"id":"math2_ch1_t3","title":"অসমতা সংক্রান্ত"},{"id":"math2_ch1_t4","title":"ঊর্ধ্বসীমা ও নিম্নসীমা সংক্রান্ত"},{"id":"math2_ch1_t5","title":"বিবিধ"}]},{"id":"math2_ch2","chapterLabel":"Ch 2","title":"যোগাশ্রয়ী প্রোগ্রামিং (Linear Programming)","chunkId":"C13","topics":[{"id":"math2_ch2_t1","title":"যোগাশ্রয়ী প্রোগ্রামিং ব্যবহার করে রৈখিক রাশির সর্বোচ্চ বা সর্বনিম্ন মান নির্ণয় সংক্রান্ত"}]},{"id":"math2_ch3","chapterLabel":"Ch 3","title":"জটিল সংখ্যা (Complex Numbers)","chunkId":"C12","topics":[{"id":"math2_ch3_t1","title":"A + iB আকারে প্রকাশ সংক্রান্ত"},{"id":"math2_ch3_t2","title":"i এর ঘাতের মান নির্ণয় এবং ধারা সংক্রান্ত"},{"id":"math2_ch3_t3","title":"জটিল সংখ্যার মডুলাস ও আর্গুমেন্ট সংক্রান্ত"},{"id":"math2_ch3_t4","title":"জটিল সংখ্যার পোলার প্রতিরূপ সংক্রান্ত"},{"id":"math2_ch3_t5","title":"মূল নির্ণয় সংক্রান্ত"},{"id":"math2_ch3_t6","title":"এককের ঘনমূল সংক্রান্ত মান নির্ণয় এবং ধারা সংক্রান্ত"},{"id":"math2_ch3_t7","title":"শর্তাধীনে মান নির্ণয় ও প্রমাণ সংক্রান্ত"},{"id":"math2_ch3_t8","title":"জটিল সংখ্যার জ্যামিতিক প্রয়োগ সংক্রান্ত"}]},{"id":"math2_ch4","chapterLabel":"Ch 4","title":"বহুপদী ও বহুপদী সমীকরণ (Polynomials & Equations)","chunkId":"C12","topics":[{"id":"math2_ch4_t1","title":"নিশ্চায়ক (D) সংক্রান্ত"},{"id":"math2_ch4_t2","title":"মূলগুলোর মধ্যে সম্পর্ক সংক্রান্ত"},{"id":"math2_ch4_t3","title":"মান নির্ণয় ও সমীকরণ গঠন"},{"id":"math2_ch4_t4","title":"মূলগুলো সমান্তর বা গুণোত্তর প্রগমনভুক্ত সম্পর্কিত"},{"id":"math2_ch4_t5","title":"কোনো বহুপদী সমীকরণের একটি মূল"},{"id":"math2_ch4_t6","title":"মূলের প্রতিসম রাশি সংক্রান্ত"},{"id":"math2_ch4_t7","title":"প্রতিসম মূলবিশিষ্ট সমীকরণ"},{"id":"math2_ch4_t8","title":"সাধারণ মূল সম্পর্কিত"},{"id":"math2_ch4_t9","title":"মূল নির্ণয়: Newton-Raphson পদ্ধতি"}]},{"id":"math2_ch5","chapterLabel":"Ch 5","title":"দ্বিপদী বিস্তৃতি (Binomial Expansion)","chunkId":"C13","topics":[{"id":"math2_ch5_t1","title":"সসীম দ্বিপদী বিস্তৃতির পদ বা সহগ নির্ণয়"},{"id":"math2_ch5_t2","title":"মধ্যপদ সংক্রান্ত"},{"id":"math2_ch5_t3","title":"দ্বিপদী সহগসমূহের বৈশিষ্ট্য"},{"id":"math2_ch5_t4","title":"বহুপদীর ধনাত্মক সূচকের বিস্তৃতি এবং পদ সংখ্যা নির্ণয়"},{"id":"math2_ch5_t5","title":"সাংখ্যমান বৃহত্তম পদ নির্ণয় সংক্রান্ত"},{"id":"math2_ch5_t6","title":"ঋণাত্মক বা ভগ্নাংশ ঘাতবিশিষ্ট বিস্তৃতির পদ বা সহগ"},{"id":"math2_ch5_t7","title":"অসীম বিস্তৃতি সংক্রান্ত প্রমাণ"},{"id":"math2_ch5_t8","title":"দ্বিপদী উপপাদ্যের সাহায্যে ধারার সমষ্টি নির্ণয়"}]},{"id":"math2_ch6","chapterLabel":"Ch 6","title":"কণিক (Conics)","chunkId":"C4","topics":[{"id":"math2_ch6_t1","title":"কণিকের প্রকৃতি নির্ণয় সংক্রান্ত"},{"id":"math2_ch6_t2","title":"পরাবৃত্তের সমীকরণ থেকে বিভিন্ন উপাদান বের করতে হবে"},{"id":"math2_ch6_t3","title":"অক্ষের সমান্তরাল অক্ষরেখা/দিকাক্ষ যুক্ত পরাবৃত্তের সমীকরণ নির্ণয়"},{"id":"math2_ch6_t4","title":"পরামিতিক সমীকরণবিশিষ্ট পরাবৃত্ত"},{"id":"math2_ch6_t5","title":"উপকেন্দ্র ও দিকাক্ষ দেওয়া থাকলে পরাবৃত্তের সমীকরণ নির্ণয়"},{"id":"math2_ch6_t6","title":"উপকেন্দ্র ও শীর্ষে স্পর্শকের সমীকরণ। শীর্ষের স্থানাঙ্ক দেয়া আছে, সমীকরণ বের করতে হবে"},{"id":"math2_ch6_t7","title":"বহিঃস্থ বিন্দু থেকে পরাবৃত্তের ক্ষুদ্রতম দূরত্ব"},{"id":"math2_ch6_t8","title":"পরাবৃত্ত সংক্রান্ত বিশেষ সমস্যাবলি"},{"id":"math2_ch6_t9","title":"উপবৃত্তের সমীকরণ থেকে বিভিন্ন উপাদান নির্ণয় করা সংক্রান্ত"},{"id":"math2_ch6_t10","title":"বিভিন্ন শর্ত থেকে উপবৃত্তের সমীকরণ নির্ণয় সংক্রান্ত"},{"id":"math2_ch6_t11","title":"উপকেন্দ্র ও দিকাক্ষ/শীর্ষের মধ্যবর্তী দূরত্ব সংক্রান্ত"},{"id":"math2_ch6_t12","title":"উপবৃত্তের পরামিতিক সমীকরণ সংক্রান্ত"},{"id":"math2_ch6_t13","title":"উপবৃত্তের একটি উপকেন্দ্র, তার অনুরূপ দিকাক্ষ ও উৎকেন্দ্রিকতা থেকে সমীকরণ নির্ণয় সংক্রান্ত"},{"id":"math2_ch6_t14","title":"SP + S'P = বৃহৎ অক্ষের দৈর্ঘ্য"},{"id":"math2_ch6_t15","title":"উপবৃত্ত সংক্রান্ত বিশেষ সমস্যাবলি"},{"id":"math2_ch6_t16","title":"অধিবৃত্তের সমীকরণ থেকে বিভিন্ন উপাদান নির্ণয় সংক্রান্ত"},{"id":"math2_ch6_t17","title":"বিভিন্ন শর্ত থেকে অধিবৃত্তের সমীকরণ নির্ণয় সংক্রান্ত"},{"id":"math2_ch6_t18","title":"অসীমতট থেকে অধিবৃত্তের সমীকরণ ও কোণ নির্ণয় সংক্রান্ত"},{"id":"math2_ch6_t19","title":"পরামিতিক সমীকরণ"},{"id":"math2_ch6_t20","title":"SP = e · PM"},{"id":"math2_ch6_t21","title":"অধিবৃত্ত সংক্রান্ত বিশেষ সমস্যা"},{"id":"math2_ch6_t22","title":"উপকেন্দ্রিক দূরত্ব"},{"id":"math2_ch6_t23","title":"স্পর্শক/ছেদক সম্পর্কিত"}]},{"id":"math2_ch7","chapterLabel":"Ch 7","title":"বিপরীত ত্রিকোণমিতিক ফাংশন (Inverse Trig Functions)","chunkId":"C2","topics":[{"id":"math2_ch7_t1","title":"মান সংক্রান্ত"},{"id":"math2_ch7_t2","title":"বিপরীত ত্রিকোণমিতিক সমীকরণ সংক্রান্ত"},{"id":"math2_ch7_t3","title":"বিপরীত ত্রিকোণমিতিক সমীকরণের প্রমাণ সংক্রান্ত"},{"id":"math2_ch7_t4","title":"a cos θ + b sin θ = c (যেখানে |c| ≤ √(a² + b²)) আকৃতির ত্রিকোণমিতিক সমীকরণ সংক্রান্ত"},{"id":"math2_ch7_t5","title":"cot θ, tan θ, sec θ, csc θ বিশিষ্ট ত্রিকোণমিতিক সমীকরণ সংক্রান্ত"},{"id":"math2_ch7_t6","title":"sin θ, cos θ ইত্যাদি ত্রিকোণমিতিক অনুপাত যোগ আকারে থাকলে"},{"id":"math2_ch7_t7","title":"sin θ, cos θ ইত্যাদি ত্রিকোণমিতিক অনুপাত গুণ আকারে থাকলে"},{"id":"math2_ch7_t8","title":"sin θ, cos θ, tan θ, sec θ এর দ্বিঘাতরাশি সম্বলিত পদ থাকলে"},{"id":"math2_ch7_t9","title":"ত্রিকোণমিতিক সমীকরণ সমাধানে বহুপদী সমীকরণের সূত্রের ব্যবহার সংক্রান্ত"}]},{"id":"math2_ch8","chapterLabel":"Ch 8","title":"স্থিতিবিদ্যা (Statics)","chunkId":"C3","topics":[{"id":"math2_ch8_t1","title":"দুইটি বলের লব্ধি নির্ণয়ের ক্ষেত্রে সামান্তরিক সূত্রের প্রয়োগ সংক্রান্ত"},{"id":"math2_ch8_t2","title":"দুটি বলের অন্তর্ভুক্ত কোণ নির্ণয় সংক্রান্ত"},{"id":"math2_ch8_t3","title":"লব্ধির দিক অপরিবর্তিত থাকা সংক্রান্ত"},{"id":"math2_ch8_t4","title":"ভেক্টরের লব্ধির sine সূত্র প্রয়োগ সংক্রান্ত"},{"id":"math2_ch8_t5","title":"দুই বা দুই এর অধিক বলের লব্ধি নির্ণয়ের ক্ষেত্রে লম্বাংশ সূত্রের প্রয়োগ"},{"id":"math2_ch8_t6","title":"তিনটি সমবিন্দু বল সাম্যাবস্থা সৃষ্টি করলে তা হতে বলত্রয়ের অন্তর্গত কোণ নির্ণয় সংক্রান্ত"},{"id":"math2_ch8_t7","title":"তিনটি বল সাম্যাবস্থায় থাকলে তা থেকে বিভিন্ন অজানা রাশির মান নির্ণয় সংক্রান্ত"},{"id":"math2_ch8_t8","title":"লম্বাংশ উপপাদ্য ব্যবহার করে সাম্যাবস্থার প্রমাণ সংক্রান্ত"},{"id":"math2_ch8_t9","title":"বলের ভ্রামক সংক্রান্ত"},{"id":"math2_ch8_t10","title":"যুগলের ধারণা প্রয়োগ করে কতিপয় সমস্যা সমাধান সংক্রান্ত"},{"id":"math2_ch8_t11","title":"সদৃশ সমান্তরাল বল এর লব্ধি নির্ণয় এর সূত্র সংক্রান্ত"},{"id":"math2_ch8_t12","title":"অসদৃশ/বিসদৃশ সমান্তরাল বলের লব্ধি নির্ণয়ের সূত্র সংক্রান্ত"},{"id":"math2_ch8_t13","title":"সদৃশ সমান্তরাল বলের ক্ষেত্রে ত্রিভুজ সংক্রান্ত"},{"id":"math2_ch8_t14","title":"সমান্তরাল বলের লব্ধি নির্ণয় এর সূত্র প্রয়োগ করে চাপ ও প্রতিক্রিয়া বল নির্ণয় সংক্রান্ত"},{"id":"math2_ch8_t15","title":"লব্ধির ক্রিয়া রেখা নির্ণয় সংক্রান্ত"},{"id":"math2_ch8_t16","title":"ভারকেন্দ্রের অবস্থান নির্ণয়"}]},{"id":"math2_ch9","chapterLabel":"Ch 9","title":"সমতলে বস্তুকণার গতি (Motion in a Plane)","chunkId":"C3","topics":[{"id":"math2_ch9_t1","title":"বেগের সামান্তরিক সূত্র সংক্রান্ত"},{"id":"math2_ch9_t2","title":"দূরত্ব নির্ণয় সংক্রান্ত"},{"id":"math2_ch9_t3","title":"নদী পারাপার সংক্রান্ত"},{"id":"math2_ch9_t4","title":"কখনও সমত্বরণ, সমমন্দন, সমবেগে চলমান কণার গতি সংক্রান্ত"},{"id":"math2_ch9_t5","title":"বাঘ-হরিণ, ইঁদুর-বিড়াল ধরা এবং বাস-যাত্রী, বাস-সাইকেল অতিক্রম করা সংক্রান্ত"},{"id":"math2_ch9_t6","title":"বিশেষ এক সেকেন্ডে অতিক্রান্ত দূরত্ব সংক্রান্ত"},{"id":"math2_ch9_t7","title":"রেলগাড়ির সংঘর্ষ এড়ানোর শর্ত নির্ণয় সংক্রান্ত"},{"id":"math2_ch9_t8","title":"নির্দিষ্ট অংশ ভেদ করে বেগ হারানোর পর অতিক্রান্ত দূরত্ব সংক্রান্ত"},{"id":"math2_ch9_t9","title":"আপেক্ষিক বেগ সংক্রান্ত"},{"id":"math2_ch9_t10","title":"শব্দ শোনার সময় হিসেব করে গভীরতা নির্ণয় সংক্রান্ত"},{"id":"math2_ch9_t11","title":"উপর থেকে বিনা বাধায় পতনশীল বস্তুর গতি সংক্রান্ত"},{"id":"math2_ch9_t12","title":"ভূমি থেকে উল্লম্বভাবে নিক্ষিপ্ত বস্তুর গতি সংক্রান্ত"},{"id":"math2_ch9_t13","title":"সমবেগে ঊর্ধ্বগামী প্লেন বা বেলুন থেকে বস্তু ছেড়ে দেওয়া এবং বিমানের উচ্চতা সংক্রান্ত"},{"id":"math2_ch9_t14","title":"নির্দিষ্ট সময় ব্যবধানে দুটি বস্তু একই দিকে নিক্ষিপ্ত সংক্রান্ত"},{"id":"math2_ch9_t15","title":"একই সাথে একটি বস্তু উপরের দিকে, অন্য একটি নিচের দিকে সংক্রান্ত"},{"id":"math2_ch9_t16","title":"α কোণে ভূমি থেকে নিক্ষিপ্ত প্রক্ষেপকের গতি সংক্রান্ত"},{"id":"math2_ch9_t17","title":"বস্তুকণার বিচরণকাল, দীর্ঘতম উচ্চতা এবং আনুভূমিক পাল্লা সংক্রান্ত"},{"id":"math2_ch9_t18","title":"ভূমি থেকে α কোণে নিক্ষিপ্ত প্রক্ষেপক x দূরত্বে h মি. উঁচু দেয়াল অতিক্রম করলে তার গতি সংক্রান্ত"},{"id":"math2_ch9_t19","title":"ভূমি থেকে h উচ্চতায় α কোণে উপরে নিক্ষিপ্ত প্রাসের গতি সংক্রান্ত"},{"id":"math2_ch9_t20","title":"ভূমি থেকে h উচ্চতা হতে ভূমির সমান্তরাল দিকে নিক্ষিপ্ত প্রক্ষেপকের গতি সংক্রান্ত"},{"id":"math2_ch9_t21","title":"নিউটনের গতির দ্বিতীয় সূত্র সংক্রান্ত"}]},{"id":"math2_ch10","chapterLabel":"Ch 10","title":"বিস্তার পরিমাপ ও সম্ভাবনা (Probability)","chunkId":"C13","topics":[{"id":"math2_ch10_t1","title":"ভেদাঙ্ক, পরিমিত ব্যবধান ও বিভেদাঙ্ক"},{"id":"math2_ch10_t2","title":"চতুর্থক ব্যবধান ও চতুর্থক ব্যবধানাঙ্ক"},{"id":"math2_ch10_t3","title":"বর্জনশীল এবং অবর্জনশীল ঘটনা"},{"id":"math2_ch10_t4","title":"সম্ভাব্যতার পূরক সূত্র"},{"id":"math2_ch10_t5","title":"মুদ্রা ও ছক্কা/dice নিক্ষেপ সম্পর্কিত"},{"id":"math2_ch10_t6","title":"সংখ্যা সংক্রান্ত"},{"id":"math2_ch10_t7","title":"তাস সংক্রান্ত"},{"id":"math2_ch10_t8","title":"বাক্স হতে বল/লটারির টিকেট তোলা সংক্রান্ত"},{"id":"math2_ch10_t9","title":"শর্তাধীন সম্ভাবনা"},{"id":"math2_ch10_t10","title":"বায়াসের সূত্র (Bayes' Theorem)"},{"id":"math2_ch10_t11","title":"বিবিধ (বিশেষ সমস্যাবলি)"}]}]}]},{"id":"biology","name":"Biology","bengaliName":"জীববিজ্ঞান","line":"Biology","accentColor":"#0D9488","papers":[{"id":"bio_1st","name":"Biology 1st Paper","shortName":"1st Paper","chapters":[{"id":"bio1_ch1","chapterLabel":"Ch 1","title":"কোষ ও এর গঠন (Cell & Structure)","chunkId":"Z15","topics":[{"id":"bio1_ch1_t1","title":"কোষ আবিষ্কার ও কোষ তত্ত্ব"},{"id":"bio1_ch1_t2","title":"প্রোক্যারিওটিক বনাম ইউক্যারিওটিক কোষ"},{"id":"bio1_ch1_t3","title":"কোষ প্রাচীর ও প্লাজমা মেমব্রেন (Fluid Mosaic Model)"},{"id":"bio1_ch1_t4","title":"নিউক্লিয়াস ও নিউক্লিওলাসের গঠন ও কাজ"},{"id":"bio1_ch1_t5","title":"মাইটোকন্ড্রিয়া, রাইবোজোম, এন্ডোপ্লাজমিক রেটিকুলাম"},{"id":"bio1_ch1_t6","title":"গলগি বস্তু, লাইসোজোম, পার-অক্সিজোম"},{"id":"bio1_ch1_t7","title":"প্লাস্টিড (ক্লোরোপ্লাস্ট, লিউকোপ্লাস্ট, ক্রোমোপ্লাস্ট)"},{"id":"bio1_ch1_t8","title":"ভ্যাকুওল ও সেন্ট্রোসোম/সেন্ট্রিওল"},{"id":"bio1_ch1_t9","title":"উদ্ভিদ ও প্রাণী কোষের পার্থক্য"}]},{"id":"bio1_ch2","chapterLabel":"Ch 2","title":"কোষ বিভাজন (Cell Division)","chunkId":"Z15","topics":[{"id":"bio1_ch2_t1","title":"কোষ চক্র (Cell Cycle)-এর ধাপ"},{"id":"bio1_ch2_t2","title":"মাইটোসিস: প্রোফেজ, মেটাফেজ, অ্যানাফেজ, টেলোফেজ"},{"id":"bio1_ch2_t3","title":"মাইটোসিসের গুরুত্ব ও তাৎপর্য"},{"id":"bio1_ch2_t4","title":"মিয়োসিস: মিয়োসিস-১ ও মিয়োসিস-২"},{"id":"bio1_ch2_t5","title":"ক্রসিং ওভার ও জেনেটিক ভ্যারিয়েশন"},{"id":"bio1_ch2_t6","title":"সাইটোকাইনেসিস"},{"id":"bio1_ch2_t7","title":"মাইটোসিস ও মিয়োসিসের পার্থক্য"}]},{"id":"bio1_ch3","chapterLabel":"Ch 3","title":"কোষ রসায়ন (Cell Chemistry)","chunkId":"Z15","topics":[{"id":"bio1_ch3_t1","title":"কোষের জৈব ও অজৈব উপাদান"},{"id":"bio1_ch3_t2","title":"কার্বোহাইড্রেট: মনো/ডাই/পলিস্যাকারাইড"},{"id":"bio1_ch3_t3","title":"লিপিড ও তার শ্রেণিবিভাগ"},{"id":"bio1_ch3_t4","title":"প্রোটিন: অ্যামিনো এসিড, পেপটাইড বন্ড, প্রোটিনের গঠন স্তর"},{"id":"bio1_ch3_t5","title":"নিউক্লিক এসিড: DNA ও RNA-র গঠন ও পার্থক্য"},{"id":"bio1_ch3_t6","title":"এনজাইম: গঠন, কার্যপ্রণালী ও শ্রেণিবিভাগ"},{"id":"bio1_ch3_t7","title":"এনজাইম কার্যকারিতার উপর প্রভাবক নিয়ামক (তাপমাত্রা, pH)"}]},{"id":"bio1_ch4","chapterLabel":"Ch 4","title":"অণুজীব (Microorganisms)","chunkId":"Z16","topics":[{"id":"bio1_ch4_t1","title":"ভাইরাসের গঠন ও বৈশিষ্ট্য"},{"id":"bio1_ch4_t2","title":"ভাইরাসজনিত রোগ"},{"id":"bio1_ch4_t3","title":"ব্যাকটেরিয়ার গঠন ও শ্রেণিবিভাগ"},{"id":"bio1_ch4_t4","title":"ব্যাকটেরিয়ার অর্থনৈতিক গুরুত্ব (উপকারী ও ক্ষতিকর)"},{"id":"bio1_ch4_t5","title":"অণুজীবঘটিত সাধারণ রোগ ও প্রতিরোধ"}]},{"id":"bio1_ch5","chapterLabel":"Ch 5","title":"শৈবাল ও ছত্রাক (Algae & Fungi)","chunkId":"Z16","topics":[{"id":"bio1_ch5_t1","title":"শৈবালের সাধারণ বৈশিষ্ট্য ও শ্রেণিবিভাগ"},{"id":"bio1_ch5_t2","title":"শৈবালের অর্থনৈতিক গুরুত্ব"},{"id":"bio1_ch5_t3","title":"ছত্রাকের গঠন ও পুষ্টিগ্রহণ পদ্ধতি"},{"id":"bio1_ch5_t4","title":"ছত্রাকের জীবনচক্র ও প্রজনন"},{"id":"bio1_ch5_t5","title":"ছত্রাকের অর্থনৈতিক গুরুত্ব ও ক্ষতিকর দিক"}]},{"id":"bio1_ch6","chapterLabel":"Ch 6","title":"ব্রায়োফাইটা ও টেরিডোফাইটা (Bryophyta & Pteridophyta)","chunkId":"Z17","topics":[{"id":"bio1_ch6_t1","title":"ব্রায়োফাইটার সাধারণ বৈশিষ্ট্য ও শ্রেণিবিভাগ"},{"id":"bio1_ch6_t2","title":"মসের (Moss) জীবনচক্র"},{"id":"bio1_ch6_t3","title":"টেরিডোফাইটার সাধারণ বৈশিষ্ট্য"},{"id":"bio1_ch6_t4","title":"ফার্নের (Fern) জীবনচক্র ও জনু-পরিবর্তন (Alternation of Generation)"},{"id":"bio1_ch6_t5","title":"ব্রায়োফাইটা ও টেরিডোফাইটার অর্থনৈতিক গুরুত্ব"}]},{"id":"bio1_ch7","chapterLabel":"Ch 7","title":"নগ্নবীজী ও আবৃতবীজী উদ্ভিদ (Gymnosperms & Angiosperms)","chunkId":"Z17","topics":[{"id":"bio1_ch7_t1","title":"নগ্নবীজী উদ্ভিদের সাধারণ বৈশিষ্ট্য"},{"id":"bio1_ch7_t2","title":"সাইকাসের (Cycas) গঠন ও জীবনচক্র"},{"id":"bio1_ch7_t3","title":"আবৃতবীজী উদ্ভিদের সাধারণ বৈশিষ্ট্য"},{"id":"bio1_ch7_t4","title":"Monocot বনাম Dicot উদ্ভিদের পার্থক্য"},{"id":"bio1_ch7_t5","title":"আবৃতবীজী উদ্ভিদের শ্রেণিবিভাগ ও অর্থনৈতিক গুরুত্ব"}]},{"id":"bio1_ch8","chapterLabel":"Ch 8","title":"টিস্যু ও টিস্যুতন্ত্র (Tissue & Tissue System)","chunkId":"Z18","topics":[{"id":"bio1_ch8_t1","title":"মেরিস্টেম্যাটিক টিস্যু ও তার প্রকারভেদ"},{"id":"bio1_ch8_t2","title":"স্থায়ী টিস্যু: সরল ও জটিল টিস্যু"},{"id":"bio1_ch8_t3","title":"জাইলেম ও ফ্লোয়েমের গঠন ও কাজ"},{"id":"bio1_ch8_t4","title":"টিস্যুতন্ত্র: ত্বকতন্ত্র, ভাস্কুলার টিস্যুতন্ত্র, বেসাল টিস্যুতন্ত্র"}]},{"id":"bio1_ch9","chapterLabel":"Ch 9","title":"উদ্ভিদ শারীরতত্ত্ব (Plant Physiology)","chunkId":"Z19","topics":[{"id":"bio1_ch9_t1","title":"ইমবাইবিশন, ব্যাপন ও অভিস্রবণ"},{"id":"bio1_ch9_t2","title":"মূলরোম দ্বারা পানি পরিশোষণ"},{"id":"bio1_ch9_t3","title":"পানি পরিবহনের তত্ত্ব (Cohesion-Tension Theory)"},{"id":"bio1_ch9_t4","title":"ট্রান্সপিরেশন ও তার নিয়ন্ত্রণ"},{"id":"bio1_ch9_t5","title":"ফটোসিন্থেসিস: আলোক নির্ভর ও আলোক নিরপেক্ষ পর্যায়"},{"id":"bio1_ch9_t6","title":"C₃ ও C₄ উদ্ভিদের পার্থক্য"},{"id":"bio1_ch9_t7","title":"খাদ্য পরিবহন (Translocation)"}]},{"id":"bio1_ch10","chapterLabel":"Ch 10","title":"উদ্ভিদ প্রজনন (Plant Reproduction)","chunkId":"Z23","topics":[{"id":"bio1_ch10_t1","title":"ফুলের গঠন ও অংশসমূহ"},{"id":"bio1_ch10_t2","title":"পরাগায়ন (Pollination)-এর প্রকারভেদ"},{"id":"bio1_ch10_t3","title":"নিষেক প্রক্রিয়া (Fertilization)"},{"id":"bio1_ch10_t4","title":"বীজ ও ফল গঠন"},{"id":"bio1_ch10_t5","title":"অযৌন প্রজনন (Vegetative Propagation)"}]},{"id":"bio1_ch11","chapterLabel":"Ch 11","title":"জীবপ্রযুক্তি (Biotechnology)","chunkId":"Z24","topics":[{"id":"bio1_ch11_t1","title":"রিকম্বিনেন্ট DNA টেকনোলজি"},{"id":"bio1_ch11_t2","title":"জিন ক্লোনিং"},{"id":"bio1_ch11_t3","title":"জেনেটিকালি মডিফাইড অর্গানিজম (GMO)"},{"id":"bio1_ch11_t4","title":"জীবপ্রযুক্তির কৃষি ও চিকিৎসাক্ষেত্রে প্রয়োগ"},{"id":"bio1_ch11_t5","title":"জীবপ্রযুক্তির নৈতিক ও পরিবেশগত প্রভাব"}]},{"id":"bio1_ch12","chapterLabel":"Ch 12","title":"জীবের পরিবেশ ও সংরক্ষণ (Environment & Conservation)","chunkId":"Z24","topics":[{"id":"bio1_ch12_t1","title":"ইকোসিস্টেমের উপাদান ও খাদ্যশৃঙ্খল"},{"id":"bio1_ch12_t2","title":"জীববৈচিত্র্য (Biodiversity) ও তার গুরুত্ব"},{"id":"bio1_ch12_t3","title":"বিপন্ন প্রজাতি ও বিলুপ্তির কারণ"},{"id":"bio1_ch12_t4","title":"সংরক্ষণ পদ্ধতি (In-situ ও Ex-situ)"},{"id":"bio1_ch12_t5","title":"বাংলাদেশের জীববৈচিত্র্য ও সংরক্ষণ উদ্যোগ"}]}]},{"id":"bio_2nd","name":"Biology 2nd Paper","shortName":"2nd Paper","chapters":[{"id":"bio2_ch1","chapterLabel":"Ch 1","title":"প্রাণীর বিভিন্নতা ও শ্রেণিবিন্যাস (Animal Diversity)","chunkId":"Z16","topics":[{"id":"bio2_ch1_t1","title":"শ্রেণিবিন্যাসের নীতি ও ক্রম (Taxonomy hierarchy)"},{"id":"bio2_ch1_t2","title":"দ্বিপদ নামকরণ পদ্ধতি (Binomial Nomenclature)"},{"id":"bio2_ch1_t3","title":"প্রধান প্রাণী Phylum-এর বৈশিষ্ট্য ও উদাহরণ"},{"id":"bio2_ch1_t4","title":"Vertebrate বনাম Invertebrate-এর পার্থক্য"},{"id":"bio2_ch1_t5","title":"শ্রেণিবিন্যাসের গুরুত্ব ও প্রয়োগ"}]},{"id":"bio2_ch2","chapterLabel":"Ch 2","title":"প্রাণীর পরিচিতি (Animal Identity)","chunkId":"Z18","topics":[{"id":"bio2_ch2_t1","title":"নির্বাচিত প্রাণীর শ্রেণিতাত্ত্বিক অবস্থান"},{"id":"bio2_ch2_t2","title":"বহিঃ ও অন্তঃ কাঠামোগত বর্ণনা"},{"id":"bio2_ch2_t3","title":"শ্বসন, রক্ত সংবহন ও রেচনতন্ত্রের সংক্ষিপ্ত পরিচিতি"},{"id":"bio2_ch2_t4","title":"স্নায়ুতন্ত্র ও জনন তন্ত্রের সংক্ষিপ্ত পরিচিতি"},{"id":"bio2_ch2_t5","title":"অর্থনৈতিক গুরুত্ব"}]},{"id":"bio2_ch3","chapterLabel":"Ch 3","title":"পরিপাক ও শোষণ (Digestion & Absorption)","chunkId":"Z19","topics":[{"id":"bio2_ch3_t1","title":"পরিপাকতন্ত্রের গঠন ও বিভিন্ন অঙ্গের কাজ"},{"id":"bio2_ch3_t2","title":"পরিপাক এনজাইম ও তাদের কার্যপ্রণালী"},{"id":"bio2_ch3_t3","title":"শোষণ প্রক্রিয়া ও ভিলাসের গঠন"},{"id":"bio2_ch3_t4","title":"সাধারণ পরিপাকজনিত রোগ ও প্রতিকার"}]},{"id":"bio2_ch4","chapterLabel":"Ch 4","title":"রক্ত ও সংবহন (Blood & Circulation)","chunkId":"Z20","topics":[{"id":"bio2_ch4_t1","title":"রক্তের উপাদান: প্লাজমা, RBC, WBC, প্লেটলেট"},{"id":"bio2_ch4_t2","title":"রক্ত তঞ্চন প্রক্রিয়া (Blood Clotting)"},{"id":"bio2_ch4_t3","title":"হৃৎপিণ্ডের গঠন ও কাজ"},{"id":"bio2_ch4_t4","title":"হৃৎস্পন্দনচক্র (Cardiac Cycle)"},{"id":"bio2_ch4_t5","title":"ধমনী, শিরা ও কৈশিকনালীর পার্থক্য"},{"id":"bio2_ch4_t6","title":"রক্তের গ্রুপ ও Rh ফ্যাক্টর"},{"id":"bio2_ch4_t7","title":"হৃদরোগ ও রক্তসংবহনজনিত সাধারণ সমস্যা"}]},{"id":"bio2_ch5","chapterLabel":"Ch 5","title":"শ্বসন ও শ্বাসক্রিয়া (Respiration)","chunkId":"Z19","topics":[{"id":"bio2_ch5_t1","title":"শ্বসনতন্ত্রের গঠন"},{"id":"bio2_ch5_t2","title":"বহিঃশ্বসন ও অন্তঃশ্বসন প্রক্রিয়া"},{"id":"bio2_ch5_t3","title":"কোষীয় শ্বসন: গ্লাইকোলাইসিস, ক্রেবস সাইকেল, ইলেকট্রন ট্রান্সপোর্ট চেইন"},{"id":"bio2_ch5_t4","title":"অক্সিজেন ও কার্বন ডাই-অক্সাইড পরিবহন"},{"id":"bio2_ch5_t5","title":"শ্বাসক্রিয়াজনিত সাধারণ রোগ"}]},{"id":"bio2_ch6","chapterLabel":"Ch 6","title":"বর্জ্য ও নিষ্কাশন (Excretion)","chunkId":"Z21","topics":[{"id":"bio2_ch6_t1","title":"রেচন অঙ্গসমূহ ও তাদের কাজ"},{"id":"bio2_ch6_t2","title":"বৃক্কের (Kidney) গঠন"},{"id":"bio2_ch6_t3","title":"নেফ্রনের গঠন ও কাজ"},{"id":"bio2_ch6_t4","title":"মূত্র তৈরির প্রক্রিয়া (পরিস্রাবণ, পুনঃশোষণ, ক্ষরণ)"},{"id":"bio2_ch6_t5","title":"ডায়ালাইসিস ও কিডনি বিকল হওয়ার কারণ"}]},{"id":"bio2_ch7","chapterLabel":"Ch 7","title":"চলন ও অঙ্গচালনা (Locomotion & Movement)","chunkId":"Z21","topics":[{"id":"bio2_ch7_t1","title":"কঙ্কালতন্ত্রের গঠন ও কাজ"},{"id":"bio2_ch7_t2","title":"পেশীর গঠন ও প্রকারভেদ"},{"id":"bio2_ch7_t3","title":"পেশী সংকোচনের প্রক্রিয়া (Sliding Filament Theory)"},{"id":"bio2_ch7_t4","title":"জয়েন্ট/সন্ধির প্রকারভেদ"},{"id":"bio2_ch7_t5","title":"সাধারণ অস্থি ও পেশিজনিত সমস্যা"}]},{"id":"bio2_ch8","chapterLabel":"Ch 8","title":"সমন্বয় ও নিয়ন্ত্রণ (Coordination & Control)","chunkId":"Z22","topics":[{"id":"bio2_ch8_t1","title":"নিউরনের গঠন ও প্রকারভেদ"},{"id":"bio2_ch8_t2","title":"স্নায়ু impulse সংবহন (Action Potential)"},{"id":"bio2_ch8_t3","title":"সাইন্যাপস ও নিউরোট্রান্সমিটার"},{"id":"bio2_ch8_t4","title":"মস্তিষ্ক ও সুষুম্নাকাণ্ডের গঠন"},{"id":"bio2_ch8_t5","title":"অন্তঃক্ষরা গ্রন্থি ও হরমোন (পিটুইটারি, থাইরয়েড, অ্যাড্রিনাল)"},{"id":"bio2_ch8_t6","title":"রিফ্লেক্স অ্যাকশন"}]},{"id":"bio2_ch9","chapterLabel":"Ch 9","title":"প্রাণীর প্রজনন (Animal Reproduction)","chunkId":"Z23","topics":[{"id":"bio2_ch9_t1","title":"পুরুষ ও স্ত্রী জননতন্ত্রের গঠন"},{"id":"bio2_ch9_t2","title":"গ্যামেটোজেনেসিস (Spermatogenesis & Oogenesis)"},{"id":"bio2_ch9_t3","title":"মেনস্ট্রুয়াল সাইকেল ও হরমোন নিয়ন্ত্রণ"},{"id":"bio2_ch9_t4","title":"নিষেক ও ভ্রূণের প্রাথমিক বিকাশ"},{"id":"bio2_ch9_t5","title":"জন্মনিয়ন্ত্রণ পদ্ধতি"}]},{"id":"bio2_ch10","chapterLabel":"Ch 10","title":"মানবদেহের প্রতিরক্ষা (Human Body Defense)","chunkId":"Z20","topics":[{"id":"bio2_ch10_t1","title":"সহজাত (Innate) ও অর্জিত (Acquired) প্রতিরোধ ক্ষমতা"},{"id":"bio2_ch10_t2","title":"অ্যান্টিজেন ও অ্যান্টিবডি"},{"id":"bio2_ch10_t3","title":"B-cell ও T-cell-এর কাজ"},{"id":"bio2_ch10_t4","title":"ভ্যাকসিন ও টিকাদান প্রক্রিয়া"},{"id":"bio2_ch10_t5","title":"অটোইমিউন রোগ ও অ্যালার্জি"}]},{"id":"bio2_ch11","chapterLabel":"Ch 11","title":"জিনতত্ত্ব ও বিবর্তন (Genetics & Evolution)","chunkId":"Z24","topics":[{"id":"bio2_ch11_t1","title":"মেন্ডেলের সূত্র (Law of Inheritance)"},{"id":"bio2_ch11_t2","title":"মনোহাইব্রিড ও ডাইহাইব্রিড ক্রস"},{"id":"bio2_ch11_t3","title":"জিনোটাইপ, ফেনোটাইপ ও Punnett Square"},{"id":"bio2_ch11_t4","title":"লিংকড জিন ও sex-linked inheritance"},{"id":"bio2_ch11_t5","title":"DNA রেপ্লিকেশন ও মিউটেশন"},{"id":"bio2_ch11_t6","title":"বিবর্তনের প্রমাণ ও তত্ত্ব (Darwin-এর Natural Selection)"},{"id":"bio2_ch11_t7","title":"Adaptation ও speciation"}]},{"id":"bio2_ch12","chapterLabel":"Ch 12","title":"প্রাণীর আচরণ (Animal Behavior)","chunkId":"Z22","topics":[{"id":"bio2_ch12_t1","title":"সহজাত (Innate) আচরণ"},{"id":"bio2_ch12_t2","title":"শেখা (Learned) আচরণ"},{"id":"bio2_ch12_t3","title":"আচরণের প্রকারভেদ ও উদাহরণ"},{"id":"bio2_ch12_t4","title":"সামাজিক প্রাণীর আচরণ (যেমন মৌমাছি, পিঁপড়া)"}]}]}]},{"id":"ict","name":"ICT","bengaliName":"তথ্য ও যোগাযোগ প্রযুক্তি","line":"ICT","accentColor":"#D97706","papers":[{"id":"ict_main","name":"ICT (Single Paper)","shortName":"ICT","chapters":[{"id":"ict_ch1","chapterLabel":"Ch 1","title":"বিশ্ব ও বাংলাদেশ প্রেক্ষিত (World & Bangladesh Perspective)","chunkId":"I25","topics":[{"id":"ict_ch1_t1","title":"ইন্টারনেট অব থিংস (IoT), ক্লাউড কম্পিউটিং, বিগ ডেটা"},{"id":"ict_ch1_t2","title":"আর্টিফিশিয়াল ইন্টিলিজেন্স ও রোবটিক্স"},{"id":"ict_ch1_t3","title":"ই-কমার্স ও ই-গভর্নেন্স"},{"id":"ict_ch1_t4","title":"ফ্রিল্যান্সিং ও আউটসোর্সিং"},{"id":"ict_ch1_t5","title":"ডিজিটাল বাংলাদেশ রূপকল্প"},{"id":"ict_ch1_t6","title":"বায়োইনফরমেটিক্স ও জেনেটিক ইঞ্জিনিয়ারিং-এ ICT"},{"id":"ict_ch1_t7","title":"বিভিন্ন পেশায় ICT-র প্রয়োগ"}]},{"id":"ict_ch2","chapterLabel":"Ch 2","title":"কমিউনিকেশন সিস্টেমস ও নেটওয়ার্কিং (Communication & Networking)","chunkId":"I25","topics":[{"id":"ict_ch2_t1","title":"ডেটা কমিউনিকেশনের উপাদান"},{"id":"ict_ch2_t2","title":"ট্রান্সমিশন মিডিয়া (তার ও তারহীন)"},{"id":"ict_ch2_t3","title":"নেটওয়ার্ক টপোলজি (Bus, Star, Ring, Mesh)"},{"id":"ict_ch2_t4","title":"LAN, MAN, WAN"},{"id":"ict_ch2_t5","title":"নেটওয়ার্কিং ডিভাইস (Router, Switch, Hub)"},{"id":"ict_ch2_t6","title":"মডুলেশন ও মাল্টিপ্লেক্সিং"},{"id":"ict_ch2_t7","title":"মোবাইল টেলিযোগাযোগ (3G/4G/5G) ও স্যাটেলাইট যোগাযোগ"}]},{"id":"ict_ch3","chapterLabel":"Ch 3","title":"সংখ্যা পদ্ধতি ও ডিজিটাল ডিভাইস (Number Systems & Digital Devices)","chunkId":"I26","topics":[{"id":"ict_ch3_t1","title":"বাইনারি, অক্টাল, হেক্সাডেসিমাল সংখ্যা পদ্ধতি ও রূপান্তর"},{"id":"ict_ch3_t2","title":"বাইনারি যোগ, বিয়োগ (1's & 2's Complement পদ্ধতি)"},{"id":"ict_ch3_t3","title":"BCD কোড ও ASCII কোড"},{"id":"ict_ch3_t4","title":"বুলিয়ান অ্যালজেবরা ও তার বিভিন্ন সূত্র"},{"id":"ict_ch3_t5","title":"ডি মরগানের উপপাদ্য"},{"id":"ict_ch3_t6","title":"মৌলিক লজিক গেট (AND, OR, NOT, NAND, NOR, XOR)"},{"id":"ict_ch3_t7","title":"Truth Table ও লজিক সার্কিট ডিজাইন"},{"id":"ict_ch3_t8","title":"অ্যাডার সার্কিট (Half Adder, Full Adder) etc."}]},{"id":"ict_ch4","chapterLabel":"Ch 4","title":"ওয়েব ডিজাইন ও HTML (Web Design & HTML)","chunkId":"I28","topics":[{"id":"ict_ch4_t1","title":"ওয়েবপেজ ও ওয়েবসাইটের ধারণা"},{"id":"ict_ch4_t2","title":"HTML ট্যাগ, এলিমেন্ট ও অ্যাট্রিবিউট"},{"id":"ict_ch4_t3","title":"HTML-এ টেবিল, লিস্ট, লিংক ও ইমেজ সংযোজন"},{"id":"ict_ch4_t4","title":"ফরম তৈরি (Form Elements)"},{"id":"ict_ch4_t5","title":"CSS-এর প্রাথমিক ধারণা"},{"id":"ict_ch4_t6","title":"ওয়েব হোস্টিং ও ডোমেইন নেম"}]},{"id":"ict_ch5","chapterLabel":"Ch 5","title":"প্রোগ্রামিং ভাষা (Programming Language, C)","chunkId":"I27","topics":[{"id":"ict_ch5_t1","title":"প্রোগ্রামিং ভাষার ধারণা ও শ্রেণিবিভাগ"},{"id":"ict_ch5_t2","title":"C প্রোগ্রামের গঠন, ভেরিয়েবল ও ডেটা টাইপ"},{"id":"ict_ch5_t3","title":"অপারেটর ও এক্সপ্রেশন"},{"id":"ict_ch5_t4","title":"ইনপুট/আউটপুট স্টেটমেন্ট (printf, scanf)"},{"id":"ict_ch5_t5","title":"শর্তাধীন স্টেটমেন্ট (if, if-else, switch-case)"},{"id":"ict_ch5_t6","title":"লুপ (for, while, do-while)"},{"id":"ict_ch5_t7","title":"অ্যারে ও তার ব্যবহার"},{"id":"ict_ch5_t8","title":"ফাংশন ও তার প্রকারভেদ"},{"id":"ict_ch5_t9","title":"ফ্লোচার্ট ও অ্যালগরিদম"}]},{"id":"ict_ch6","chapterLabel":"Ch 6","title":"ডেটাবেজ ম্যানেজমেন্ট সিস্টেম (DBMS)","chunkId":"I28","topics":[{"id":"ict_ch6_t1","title":"ডেটা, তথ্য ও ডেটাবেজের ধারণা"},{"id":"ict_ch6_t2","title":"DBMS-এর সুবিধা ও বৈশিষ্ট্য"},{"id":"ict_ch6_t3","title":"টেবিল, ফিল্ড, রেকর্ড ও কী (Primary, Foreign)"},{"id":"ict_ch6_t4","title":"এন্টিটি-রিলেশনশিপ মডেল"},{"id":"ict_ch6_t5","title":"সাধারণ SQL কমান্ড (SELECT, INSERT, UPDATE)"},{"id":"ict_ch6_t6","title":"ডেটাবেজ নরমালাইজেশনের প্রাথমিক ধারণা"}]}]}]},{"id":"english","name":"English","bengaliName":"ইংরেজি","line":"English","accentColor":"#2563EB","papers":[{"id":"eng_1st","name":"English 1st Paper","shortName":"1st Paper","chapters":[{"id":"eng1_e29","chapterLabel":"E29","title":"Cloze Test (with Clues) — যে স্কিল লাগবে","chunkId":"E29","topics":[{"id":"eng1_e29_t1","title":"প্রতিটা gap-এর আগে-পরের word দেখে part of speech বোঝা"},{"id":"eng1_e29_t2","title":"Subject-verb agreement মিলিয়ে clue বসানো"},{"id":"eng1_e29_t3","title":"পুরো passage একবার পড়ে main idea ধরা, তারপর gap পূরণ"}]},{"id":"eng1_e30","chapterLabel":"E30","title":"Cloze Test (without Clues) — যে স্কিল লাগবে","chunkId":"E30","topics":[{"id":"eng1_e30_t1","title":"Context থেকে শব্দের meaning আন্দাজ করা"},{"id":"eng1_e30_t2","title":"Grammatically সঠিক form (tense, number) বসানো"},{"id":"eng1_e30_t3","title":"Word family (noun/verb/adjective form) চেনা"}]},{"id":"eng1_e31","chapterLabel":"E31","title":"MCQ & Open-ended Questions — যে স্কিল লাগবে","chunkId":"E31","topics":[{"id":"eng1_e31_t1","title":"Passage-এর মূল ভাব এক নজরে ধরা (skimming)"},{"id":"eng1_e31_t2","title":"নির্দিষ্ট তথ্য খুঁজে বের করা (scanning)"},{"id":"eng1_e31_t3","title":"Open-ended প্রশ্নে passage-এর ভাষায় না লিখে নিজের ভাষায় উত্তর দেওয়া"}]},{"id":"eng1_e32","chapterLabel":"E32","title":"Flowchart & Info Transfer — যে স্কিল লাগবে","chunkId":"E32","topics":[{"id":"eng1_e32_t1","title":"Passage থেকে sequential step বের করে ছকে সাজানো"},{"id":"eng1_e32_t2","title":"Table/graph-এর তথ্য sentence-এ রূপান্তর"},{"id":"eng1_e32_t3","title":"Cause-effect সম্পর্ক চিহ্নিত করা"}]},{"id":"eng1_e33","chapterLabel":"E33","title":"Summary Writing — যে স্কিল লাগবে","chunkId":"E33","topics":[{"id":"eng1_e33_t1","title":"Main idea ও supporting point আলাদা করা"},{"id":"eng1_e33_t2","title":"Redundant information বাদ দেওয়া"},{"id":"eng1_e33_t3","title":"নিজের ভাষায় সংক্ষেপে, কিন্তু অর্থ ঠিক রেখে লেখা"}]},{"id":"eng1_e34","chapterLabel":"E34","title":"Unseen Passage — যে স্কিল লাগবে","chunkId":"E34","topics":[{"id":"eng1_e34_t1","title":"নতুন vocabulary context থেকে আন্দাজ করা"},{"id":"eng1_e34_t2","title":"Author-এর tone ও purpose ধরা"},{"id":"eng1_e34_t3","title":"প্রশ্নের ধরন অনুযায়ী (MCQ/Open-ended/Summary) strategy বদলানো"}]},{"id":"eng1_e35","chapterLabel":"E35","title":"Rearranging Sentences — যে স্কিল লাগবে","chunkId":"E35","topics":[{"id":"eng1_e35_t1","title":"Topic sentence চিহ্নিত করা (যেটা সবার আগে আসবে)"},{"id":"eng1_e35_t2","title":"Transition word/pronoun দেখে sentence-এর পরবর্তী ক্রম বোঝা"},{"id":"eng1_e35_t3","title":"সামগ্রিক logical flow যাচাই করা"}]},{"id":"eng1_e36","chapterLabel":"E36","title":"Cultural/Historical Context Passage — যে স্কিল লাগবে","chunkId":"E36","topics":[{"id":"eng1_e36_t1","title":"Unfamiliar প্রসঙ্গে contextual clue থেকে অর্থ বোঝা"},{"id":"eng1_e36_t2","title":"Historical reference-ভিত্তিক প্রশ্নের উত্তর দেওয়া"}]},{"id":"eng1_e37","chapterLabel":"E37","title":"Advanced Unseen Passages — যে স্কিল লাগবে","chunkId":"E37","topics":[{"id":"eng1_e37_t1","title":"একসাথে একাধিক প্রশ্ন-ধরন handle করা (timed)"},{"id":"eng1_e37_t2","title":"Complex sentence structure-ভিত্তিক passage বোঝা"}]},{"id":"eng1_e38","chapterLabel":"E38","title":"Textbook Poems — যে স্কিল লাগবে","chunkId":"E38","topics":[{"id":"eng1_e38_t1","title":"Poem-এর কেন্দ্রীয় ভাব ও বার্তা ধরা"},{"id":"eng1_e38_t2","title":"Literary device (metaphor, simile, imagery) চেনা"},{"id":"eng1_e38_t3","title":"লাইন-ভিত্তিক ব্যাখ্যা দেওয়ার কৌশল"}]}]},{"id":"eng_2nd","name":"English 2nd Paper (Grammar)","shortName":"2nd Paper","chapters":[{"id":"eng2_e29","chapterLabel":"E29","title":"Articles & Prepositions — যে স্কিল লাগবে","chunkId":"E29","topics":[{"id":"eng2_e29_t1","title":"Definite (the) বনাম Indefinite (a/an) article ব্যবহারের নিয়ম"},{"id":"eng2_e29_t2","title":"Article omission-এর exception case"},{"id":"eng2_e29_t3","title":"Preposition of time, place, direction-এর common pattern"},{"id":"eng2_e29_t4","title":"Preposition + Gerund structure"}]},{"id":"eng2_e30","chapterLabel":"E30","title":"Synonym, Antonym & Phrases — যে স্কিল লাগবে","chunkId":"E30","topics":[{"id":"eng2_e30_t1","title":"Common HSC-level word list থেকে synonym/antonym মুখস্থ"},{"id":"eng2_e30_t2","title":"Phrase-এর contextual meaning বোঝা"},{"id":"eng2_e30_t3","title":"Phrasal verb-এর ব্যবহার"}]},{"id":"eng2_e31","chapterLabel":"E31","title":"Right Form of Verbs — যে স্কিল লাগবে","chunkId":"E31","topics":[{"id":"eng2_e31_t1","title":"Present/Past/Future-এর সবগুলো tense form"},{"id":"eng2_e31_t2","title":"Subject-verb agreement-এর নিয়ম ও exception"},{"id":"eng2_e31_t3","title":"Modal verb (can, could, should, must)-এর ব্যবহার"},{"id":"eng2_e31_t4","title":"Gerund & Infinitive form-এর পার্থক্য"},{"id":"eng2_e31_t5","title":"Conditional sentence-এ verb form"}]},{"id":"eng2_e32","chapterLabel":"E32","title":"Completing Sentences — যে স্কিল লাগবে","chunkId":"E32","topics":[{"id":"eng2_e32_t1","title":"Conditional sentence-এর তিন প্রকার (Type 1, 2, 3)"},{"id":"eng2_e32_t2","title":"Noun clause, Adjective clause, Adverb clause চেনা ও বানানো"},{"id":"eng2_e32_t3","title":"Connector ব্যবহার করে sentence জোড়া লাগানো"}]},{"id":"eng2_e33","chapterLabel":"E33","title":"Transformation (Simple-Complex-Compound) — যে স্কিল লাগবে","chunkId":"E33","topics":[{"id":"eng2_e33_t1","title":"Simple sentence থেকে Complex sentence বানানো (clause যুক্ত করে)"},{"id":"eng2_e33_t2","title":"Simple sentence থেকে Compound sentence বানানো (conjunction যুক্ত করে)"},{"id":"eng2_e33_t3","title":"Complex/Compound থেকে Simple sentence-এ ফিরিয়ে আনা"}]},{"id":"eng2_e34","chapterLabel":"E34","title":"Voice, Degree & Affirmative-Negative — যে স্কিল লাগবে","chunkId":"E34","topics":[{"id":"eng2_e34_t1","title":"Active থেকে Passive Voice রূপান্তরের নিয়ম (tense-ভেদে)"},{"id":"eng2_e34_t2","title":"Positive-Comparative-Superlative Degree-র আন্তঃরূপান্তর"},{"id":"eng2_e34_t3","title":"Affirmative থেকে Negative sentence-এ অর্থ অপরিবর্তিত রেখে রূপান্তর"}]},{"id":"eng2_e35","chapterLabel":"E35","title":"Modifiers & Pronoun Reference — যে স্কিল লাগবে","chunkId":"E35","topics":[{"id":"eng2_e35_t1","title":"Pre-modifier (adjective, article) ও Post-modifier (prepositional phrase, clause)"},{"id":"eng2_e35_t2","title":"Misplaced modifier-এর ভুল এড়ানো"},{"id":"eng2_e35_t3","title":"Pronoun-antecedent agreement"}]},{"id":"eng2_e36","chapterLabel":"E36","title":"Connectors & Punctuation — যে স্কিল লাগবে","chunkId":"E36","topics":[{"id":"eng2_e36_t1","title":"Addition, contrast, cause-effect connector-এর সঠিক ব্যবহার"},{"id":"eng2_e36_t2","title":"Comma, semicolon, colon-এর ব্যবহারের নিয়ম"},{"id":"eng2_e36_t3","title":"Quotation mark ও apostrophe-র সঠিক প্রয়োগ"}]},{"id":"eng2_e37","chapterLabel":"E37","title":"Narration (Direct/Indirect) — যে স্কিল লাগবে","chunkId":"E37","topics":[{"id":"eng2_e37_t1","title":"Reporting verb পরিবর্তনের নিয়ম (say to → tell)"},{"id":"eng2_e37_t2","title":"Tense পরিবর্তনের নিয়ম (backward shift)"},{"id":"eng2_e37_t3","title":"Pronoun ও Time/Place word পরিবর্তন (today → that day)"},{"id":"eng2_e37_t4","title":"Question, Command, Exclamation-এর narration rule"}]}]},{"id":"eng_writing","name":"English Writing","shortName":"Writing","chapters":[{"id":"engw_e29","chapterLabel":"E29","title":"Paragraph Writing (Basic) — যে স্কিল লাগবে","chunkId":"E29","topics":[{"id":"engw_e29_t1","title":"Topic sentence লেখার কৌশল"},{"id":"engw_e29_t2","title":"Supporting sentence-এ logical flow বজায় রাখা"},{"id":"engw_e29_t3","title":"Conclusion sentence-এ summary করা"}]},{"id":"engw_e30","chapterLabel":"E30","title":"Informal & Formal Letter — যে স্কিল লাগবে","chunkId":"E30","topics":[{"id":"engw_e30_t1","title":"Informal letter-এর tone ও structure (friend/family-কে লেখা)"},{"id":"engw_e30_t2","title":"Formal letter-এর salutation ও closing-এর নিয়ম"},{"id":"engw_e30_t3","title":"বিষয়বস্তুভিত্তিক প্যারাগ্রাফ বিভাজন"}]},{"id":"engw_e31","chapterLabel":"E31","title":"Email & Application Writing — যে স্কিল লাগবে","chunkId":"E31","topics":[{"id":"engw_e31_t1","title":"Email-এর subject line ও professional tone"},{"id":"engw_e31_t2","title":"Application-এর কারণ স্পষ্টভাবে উপস্থাপন"},{"id":"engw_e31_t3","title":"যথাযথ closing ও request statement"}]},{"id":"engw_e32","chapterLabel":"E32","title":"Completing a Story — যে স্কিল লাগবে","chunkId":"E32","topics":[{"id":"engw_e32_t1","title":"দেওয়া শুরুর tone ও plot ধরে রাখা"},{"id":"engw_e32_t2","title":"Logical sequence বজায় রেখে ঘটনা সাজানো"},{"id":"engw_e32_t3","title":"একটা সন্তোষজনক উপসংহার দেওয়া"}]},{"id":"engw_e33","chapterLabel":"E33","title":"Describing Graphs & Charts — যে স্কিল লাগবে","chunkId":"E33","topics":[{"id":"engw_e33_t1","title":"Graph-এর trend (increase/decrease/fluctuate) বর্ণনা করার vocabulary"},{"id":"engw_e33_t2","title":"তথ্য তুলনা করার ভাষা (compared to, whereas)"},{"id":"engw_e33_t3","title":"একটা coherent উপসংহার টানা"}]},{"id":"engw_e34","chapterLabel":"E34","title":"Cause & Effect / Contrast Paragraph — যে স্কিল লাগবে","chunkId":"E34","topics":[{"id":"engw_e34_t1","title":"কারণ-পরিণতি সংযোগকারী শব্দ (because, as a result, due to) ব্যবহার"},{"id":"engw_e34_t2","title":"Contrast দেখানোর শব্দ (however, on the other hand)"},{"id":"engw_e34_t3","title":"যুক্তির logical ক্রম বজায় রাখা"}]},{"id":"engw_e35","chapterLabel":"E35","title":"Report Writing for Newspaper — যে স্কিল লাগবে","chunkId":"E35","topics":[{"id":"engw_e35_t1","title":"Headline ও byline লেখার নিয়ম"},{"id":"engw_e35_t2","title":"5W1H (Who, What, When, Where, Why, How) ফরম্যাট অনুসরণ"},{"id":"engw_e35_t3","title":"Objective, third-person tone বজায় রাখা"}]},{"id":"engw_e36","chapterLabel":"E36","title":"CV, Cover Letter & Notice/Complaint — যে স্কিল লাগবে","chunkId":"E36","topics":[{"id":"engw_e36_t1","title":"CV-র standard section (personal info, education, skill)"},{"id":"engw_e36_t2","title":"Cover letter-এ নিজেকে সংক্ষেপে তুলে ধরা"},{"id":"engw_e36_t3","title":"Notice-এর formal, সংক্ষিপ্ত ভাষা"},{"id":"engw_e36_t4","title":"Complaint letter-এ সমস্যা স্পষ্টভাবে তুলে ধরা ও সমাধান চাওয়া"}]},{"id":"engw_e37","chapterLabel":"E37","title":"Essay, Structure & Outlines (Part 1) — যে স্কিল লাগবে","chunkId":"E37","topics":[{"id":"engw_e37_t1","title":"Introduction-এ hook ও thesis statement"},{"id":"engw_e37_t2","title":"Body paragraph-এর point-ভিত্তিক বিভাজন"},{"id":"engw_e37_t3","title":"Outline বানানোর কৌশল (point জট পাকানো এড়ানো)"}]},{"id":"engw_e38_theme","chapterLabel":"E38","title":"Theme Writing — যে স্কিল লাগবে","chunkId":"E38","topics":[{"id":"engw_e38_theme_t1","title":"মূল বার্তা এক/দুই বাক্যে সংক্ষেপে প্রকাশ"},{"id":"engw_e38_theme_t2","title":"Supporting evidence দিয়ে theme justify করা"}]},{"id":"engw_e38_essay","chapterLabel":"E38","title":"Essay, Extended Writing (Part 2) — যে স্কিল লাগবে","chunkId":"E38","topics":[{"id":"engw_e38_essay_t1","title":"Outline-কে সম্পূর্ণ paragraph-এ বিস্তৃত করা"},{"id":"engw_e38_essay_t2","title":"Transition phrase দিয়ে paragraph-গুলো জোড়া লাগানো"},{"id":"engw_e38_essay_t3","title":"একটা শক্তিশালী conclusion লেখা"}]}]}]},{"id":"bangla","name":"Bangla","bengaliName":"বাংলা","line":"Bangla","accentColor":"#DB2777","papers":[{"id":"ban_1st","name":"Bangla 1st Paper (গদ্য-পদ্য ও সহপাঠ)","shortName":"1st Paper","chapters":[{"id":"ban1_b39","chapterLabel":"B39","title":"রিডিং ও শব্দার্থ — যে স্কিল লাগবে","chunkId":"B39","topics":[{"id":"ban1_b39_t1","title":"কঠিন শব্দের প্রতিশব্দ ও অর্থ মুখস্থ"},{"id":"ban1_b39_t2","title":"গদ্য/পদ্যের প্রেক্ষাপট ও লেখক পরিচিতি"},{"id":"ban1_b39_t3","title":"মূল বিষয়বস্তু সংক্ষেপে বোঝা"}]},{"id":"ban1_b40","chapterLabel":"B40","title":"অনুধাবনমূলক প্রশ্ন — যে স্কিল লাগবে","chunkId":"B40","topics":[{"id":"ban1_b40_t1","title":"প্রশ্নের মূল চাহিদা (কী জানতে চাইছে) বোঝা"},{"id":"ban1_b40_t2","title":"পাঠ্যাংশের ভাষায় না লিখে নিজের ভাষায় উত্তর দেওয়া"},{"id":"ban1_b40_t3","title":"সংক্ষিপ্ত কিন্তু সম্পূর্ণ উত্তর লেখা"}]},{"id":"ban1_b41","chapterLabel":"B41","title":"সৃজনশীল 'গ' ও 'ঘ' — যে স্কিল লাগবে","chunkId":"B41","topics":[{"id":"ban1_b41_t1","title":"উদ্দীপক ও পাঠ্যাংশের মধ্যে সাদৃশ্য খুঁজে বের করা"},{"id":"ban1_b41_t2","title":"'গ' প্রশ্নে পাঠ্যাংশের আলোকে ব্যাখ্যা"},{"id":"ban1_b41_t3","title":"'ঘ' প্রশ্নে তুলনামূলক বিশ্লেষণ ও মূল্যায়ন"},{"id":"ban1_b41_t4","title":"যুক্তিসহ নিজের মতামত প্রতিষ্ঠা করা"}]},{"id":"ban1_b42","chapterLabel":"B42","title":"মূলভাব বিশ্লেষণ — যে স্কিল লাগবে","chunkId":"B42","topics":[{"id":"ban1_b42_t1","title":"পুরো রচনার কেন্দ্রীয় বক্তব্য এক/দুই লাইনে প্রকাশ"},{"id":"ban1_b42_t2","title":"Supporting detail দিয়ে মূলভাব justify করা"}]},{"id":"ban1_b43","chapterLabel":"B43","title":"MCQ — যে স্কিল লাগবে","chunkId":"B43","topics":[{"id":"ban1_b43_t1","title":"পাঠ্যাংশের প্রতিটা ছোট তথ্য (নাম, সংখ্যা, ঘটনা) নির্ভুলভাবে মনে রাখা"},{"id":"ban1_b43_t2","title":"Option-গুলোর মধ্যে সূক্ষ্ম পার্থক্য যাচাই"},{"id":"ban1_b43_t3","title":"Negative marking এড়ানোর কৌশল"}]},{"id":"ban1_b44","chapterLabel":"B44","title":"লেখক পরিচিতি ও পাঠটিকা — যে স্কিল লাগবে","chunkId":"B44","topics":[{"id":"ban1_b44_t1","title":"লেখকের জন্ম-মৃত্যুকাল, উল্লেখযোগ্য রচনা মুখস্থ"},{"id":"ban1_b44_t2","title":"পাঠ্যাংশের উৎস ও রচনাকাল"},{"id":"ban1_b44_t3","title":"সাহিত্যিক প্রেক্ষাপট সংক্ষেপে বলতে পারা"}]},{"id":"ban1_b45","chapterLabel":"B45","title":"কবিতার অন্তর্নিহিত অর্থ — যে স্কিল লাগবে","chunkId":"B45","topics":[{"id":"ban1_b45_t1","title":"Symbolic/আলংকারিক ভাষা চেনা"},{"id":"ban1_b45_t2","title":"কবির ব্যক্তিগত বা সামাজিক প্রেক্ষাপট সংযুক্ত করা"},{"id":"ban1_b45_t3","title":"লাইনের আক্ষরিক অর্থ ছাড়িয়ে গভীর তাৎপর্য বোঝা"}]},{"id":"ban1_b46","chapterLabel":"B46","title":"নাটক (সিরাজউদ্দৌলা), প্রেক্ষাপট ও চরিত্র — পর্ব ১","chunkId":"B46","topics":[{"id":"ban1_b46_t1","title":"ঐতিহাসিক/সামাজিক প্রেক্ষাপট নোট করা"},{"id":"ban1_b46_t2","title":"প্রতিটা চরিত্রের motivation ও সম্পর্ক ম্যাপ করা"},{"id":"ban1_b46_t3","title":"নাটকের প্রথমার্ধের মূল ঘটনাক্রম সময়ক্রম অনুযায়ী সাজানো"}]},{"id":"ban1_b47","chapterLabel":"B47","title":"নাটক (সিরাজউদ্দৌলা), দ্বন্দ্ব ও পরিণতি — পর্ব ২","chunkId":"B47","topics":[{"id":"ban1_b47_t1","title":"মূল দ্বন্দ্বের কারণ ও তার বিকাশ চিহ্নিত করা"},{"id":"ban1_b47_t2","title":"ক্লাইম্যাক্সের মুহূর্ত ও তার গুরুত্ব ব্যাখ্যা"},{"id":"ban1_b47_t3","title":"নাটকের পরিণতি ও তার মাধ্যমে প্রকাশিত মূল বার্তা"},{"id":"ban1_b47_t4","title":"সামাজিক/ঐতিহাসিক তাৎপর্য সংযুক্ত করা"}]},{"id":"ban1_b48","chapterLabel":"B48","title":"উপন্যাস (লালসালু), চরিত্র, থিম ও সমাজচিত্র — পর্ব ১","chunkId":"B48","topics":[{"id":"ban1_b48_t1","title":"মূল ও পার্শ্ব চরিত্রের পরিচয় ও ভূমিকা"},{"id":"ban1_b48_t2","title":"উপন্যাসের সামাজিক/ঐতিহাসিক প্রেক্ষাপট"},{"id":"ban1_b48_t3","title":"কেন্দ্রীয় থিম চিহ্নিতকরণ"},{"id":"ban1_b48_t4","title":"লেখকের narrative স্টাইল বোঝা"}]},{"id":"ban1_b49_novel","chapterLabel":"B49","title":"উপন্যাস (লালসালু), দ্বন্দ্ব ও সমাপ্তি — পর্ব ২","chunkId":"B49","topics":[{"id":"ban1_b49_novel_t1","title":"মূল দ্বন্দ্বের চূড়ান্ত রূপ ও সমাধান"},{"id":"ban1_b49_novel_t2","title":"সমাপ্তির মাধ্যমে প্রকাশিত লেখকের বার্তা"},{"id":"ban1_b49_novel_t3","title":"চরিত্রের পরিণতি ও তার তাৎপর্য"}]},{"id":"ban1_b49_gha","chapterLabel":"B49","title":"'ঘ' প্রশ্ন লেখার কৌশল — যে স্কিল লাগবে","chunkId":"B49","topics":[{"id":"ban1_b49_gha_t1","title":"উদ্দীপক ও মূল পাঠ্যের মধ্যে সাদৃশ্য/বৈসাদৃশ্য বিশ্লেষণ"},{"id":"ban1_b49_gha_t2","title":"নিজস্ব মতামত যুক্তি দিয়ে প্রতিষ্ঠা করা (“আমার মতে...” টাইপ statement)"},{"id":"ban1_b49_gha_t3","title":"একটা balanced কিন্তু স্পষ্ট সিদ্ধান্তে পৌঁছানো"}]}]},{"id":"ban_2nd_grammar","name":"Bangla 2nd Paper (ব্যাকরণ)","shortName":"ব্যাকরণ","chapters":[{"id":"ban2g_b39","chapterLabel":"B39","title":"বাংলা উচ্চারণের নিয়ম — যে স্কিল লাগবে","chunkId":"B39","topics":[{"id":"ban2g_b39_t1","title":"স্বরধ্বনি ও ব্যঞ্জনধ্বনির উচ্চারণবিধি"},{"id":"ban2g_b39_t2","title":"যুক্তবর্ণের উচ্চারণ"},{"id":"ban2g_b39_t3","title":"উচ্চারণ-সংক্রান্ত সাধারণ ভুল"}]},{"id":"ban2g_b40","chapterLabel":"B40","title":"বাংলা বানানের নিয়ম — যে স্কিল লাগবে","chunkId":"B40","topics":[{"id":"ban2g_b40_t1","title":"ই/ঈ, উ/ঊ-জনিত বানান বিভ্রান্তি দূরীকরণ"},{"id":"ban2g_b40_t2","title":"ণ/ন এবং শ/ষ/স-জনিত নিয়ম"},{"id":"ban2g_b40_t3","title":"বাংলা একাডেমি প্রমিত বানানরীতি"}]},{"id":"ban2g_b41","chapterLabel":"B41","title":"ব্যাকরণিক শব্দশ্রেণি — যে স্কিল লাগবে","chunkId":"B41","topics":[{"id":"ban2g_b41_t1","title":"বিশেষ্য, সর্বনাম, বিশেষণ, ক্রিয়া, অব্যয়ের সংজ্ঞা ও উদাহরণ"},{"id":"ban2g_b41_t2","title":"বাক্যে শব্দশ্রেণি চিহ্নিতকরণ"}]},{"id":"ban2g_b42","chapterLabel":"B42","title":"উপসর্গ — যে স্কিল লাগবে","chunkId":"B42","topics":[{"id":"ban2g_b42_t1","title":"তদ্ধিত ও খাঁটি বাংলা উপসর্গের তালিকা"},{"id":"ban2g_b42_t2","title":"অর্থবাচকতা (অর্থ যুক্ত করা) ও অর্থদ্যোতকতা (অর্থ ইঙ্গিত করা)-র পার্থক্য"},{"id":"ban2g_b42_t3","title":"উপসর্গযোগে নতুন শব্দ গঠন"}]},{"id":"ban2g_b43","chapterLabel":"B43","title":"বাক্যতত্ত্ব — যে স্কিল লাগবে","chunkId":"B43","topics":[{"id":"ban2g_b43_t1","title":"সার্থক বাক্যের গুণ (আকাঙ্ক্ষা, আসত্তি, যোগ্যতা)"},{"id":"ban2g_b43_t2","title":"সরল, জটিল ও যৌগিক বাক্যের পার্থক্য"},{"id":"ban2g_b43_t3","title":"এক প্রকার বাক্য থেকে আরেক প্রকারে রূপান্তর"}]},{"id":"ban2g_b44","chapterLabel":"B44","title":"সমাস — যে স্কিল লাগবে","chunkId":"B44","topics":[{"id":"ban2g_b44_t1","title":"দ্বন্দ্ব, তৎপুরুষ, বহুব্রীহি, কর্মধারয় সমাসের সংজ্ঞা ও উদাহরণ"},{"id":"ban2g_b44_t2","title":"ব্যাসবাক্য রচনা করে সমাস নির্ণয়"},{"id":"ban2g_b44_t3","title":"সমাসের অর্থ-ভিত্তিক চেনার কৌশল"}]},{"id":"ban2g_b45","chapterLabel":"B45","title":"অপপ্রয়োগ ও শুদ্ধপ্রয়োগ — যে স্কিল লাগবে","chunkId":"B45","topics":[{"id":"ban2g_b45_t1","title":"প্রচলিত ভুল শব্দ/বাগধারার শুদ্ধ রূপ"},{"id":"ban2g_b45_t2","title":"দ্বিরুক্ত শব্দের সঠিক ব্যবহার"},{"id":"ban2g_b45_t3","title":"বহুল ব্যবহৃত ভুল বাক্যরীতি সংশোধন"}]},{"id":"ban2g_b50","chapterLabel":"B50","title":"ব্যাকরণ মিক্সড প্র্যাকটিস — যে স্কিল লাগবে","chunkId":"B50","topics":[{"id":"ban2g_b50_t1","title":"সব ব্যাকরণ আইটেম (উচ্চারণ, বানান, সমাস, উপসর্গ, বাক্যতত্ত্ব) এক নজরে revise"},{"id":"ban2g_b50_t2","title":"প্রতিটা আইটেমের সাধারণ ভুল চিহ্নিত করে সংশোধন"},{"id":"ban2g_b50_t3","title":"Timed mock test-এ accuracy যাচাই"}]}]},{"id":"ban_2nd_comp","name":"Bangla 2nd Paper (নির্মিতি)","shortName":"নির্মিতি","chapters":[{"id":"ban2c_b39","chapterLabel":"B39","title":"পারিভাষিক শব্দ ও অনুবাদ — যে স্কিল লাগবে","chunkId":"B39","topics":[{"id":"ban2c_b39_t1","title":"Common ইংরেজি পারিভাষিক শব্দের বাংলা প্রতিশব্দ"},{"id":"ban2c_b39_t2","title":"সহজ ইংরেজি বাক্য বাংলায় অনুবাদ"},{"id":"ban2c_b39_t3","title":"বাংলা বাক্য ইংরেজিতে অনুবাদ"}]},{"id":"ban2c_b40","chapterLabel":"B40","title":"দিনলিপি ও অভিজ্ঞতা বর্ণনা — যে স্কিল লাগবে","chunkId":"B40","topics":[{"id":"ban2c_b40_t1","title":"তারিখ-সহ দিনলিপির standard ফরম্যাট"},{"id":"ban2c_b40_t2","title":"ব্যক্তিগত অনুভূতি স্বাভাবিক ভাষায় প্রকাশ"},{"id":"ban2c_b40_t3","title":"ঘটনাক্রম সুসংগতভাবে সাজানো"}]},{"id":"ban2c_b41","chapterLabel":"B41","title":"প্রতিবেদন রচনা (পত্রিকা ও প্রাতিষ্ঠানিক) — যে স্কিল লাগবে","chunkId":"B41","topics":[{"id":"ban2c_b41_t1","title":"শিরোনাম নির্বাচনের কৌশল"},{"id":"ban2c_b41_t2","title":"পত্রিকার প্রতিবেদন বনাম প্রাতিষ্ঠানিক প্রতিবেদনের পার্থক্য"},{"id":"ban2c_b41_t3","title":"তথ্য-উপাত্ত সহ বস্তুনিষ্ঠ ভাষা ব্যবহার"}]},{"id":"ban2c_b42","chapterLabel":"B42","title":"Email ও আবেদনপত্র — যে স্কিল লাগবে","chunkId":"B42","topics":[{"id":"ban2c_b42_t1","title":"Email-এর বিষয় (Subject) ও যথাযথ সম্বোধন"},{"id":"ban2c_b42_t2","title":"আবেদনপত্রের প্রাতিষ্ঠানিক ফরম্যাট (প্রাপক, বিষয়, বিনীত নিবেদন)"},{"id":"ban2c_b42_t3","title":"সংক্ষিপ্ত কিন্তু স্পষ্ট কারণ উপস্থাপন"}]},{"id":"ban2c_b43","chapterLabel":"B43","title":"সারাংশ ও সারমর্ম — যে স্কিল লাগবে","chunkId":"B43","topics":[{"id":"ban2c_b43_t1","title":"সারাংশ (গদ্য) লেখার নিয়ম, নিজের ভাষায়, মূলভাব ঠিক রেখে"},{"id":"ban2c_b43_t2","title":"সারমর্ম (পদ্য) লেখার কৌশল, ভাবানুবাদ আকারে গদ্যে রূপান্তর"},{"id":"ban2c_b43_t3","title":"অপ্রয়োজনীয় বিস্তারিত অংশ বর্জন"}]},{"id":"ban2c_b44","chapterLabel":"B44","title":"প্রবন্ধ রচনা (Part 1) — যে স্কিল লাগবে","chunkId":"B44","topics":[{"id":"ban2c_b44_t1","title":"ভূমিকা লেখার কৌশল"},{"id":"ban2c_b44_t2","title":"বিষয়বস্তুকে যুক্তিসঙ্গত পয়েন্টে ভাগ করা"},{"id":"ban2c_b44_t3","title":"উপসংহার লেখার ধরন"}]},{"id":"ban2c_b45","chapterLabel":"B45","title":"ভাব-সম্প্রসারণ — যে স্কিল লাগবে","chunkId":"B45","topics":[{"id":"ban2c_b45_t1","title":"মূল লাইনের ভাব ধরে তা বিস্তৃত করা"},{"id":"ban2c_b45_t2","title":"নিজের ভাষায়, কিন্তু মূল সুর ঠিক রেখে লেখা"},{"id":"ban2c_b45_t3","title":"উদাহরণ বা যুক্তি দিয়ে ভাবকে সমর্থন করা"}]},{"id":"ban2c_b46","chapterLabel":"B46","title":"সংলাপ রচনা (Dialogue Writing) — যে স্কিল লাগবে","chunkId":"B46","topics":[{"id":"ban2c_b46_t1","title":"স্বাভাবিক, বিশ্বাসযোগ্য কথোপকথনের ভাষা"},{"id":"ban2c_b46_t2","title":"প্রতিটা চরিত্রের আলাদা স্বর (tone) বজায় রাখা"},{"id":"ban2c_b46_t3","title":"সংলাপের মাধ্যমে দ্বন্দ্ব বা তথ্য প্রকাশ করা"}]},{"id":"ban2c_b47","chapterLabel":"B47","title":"খুদে গল্প রচনা (Short Story Writing) — যে স্কিল লাগবে","chunkId":"B47","topics":[{"id":"ban2c_b47_t1","title":"সংক্ষিপ্ত কিন্তু সম্পূর্ণ plot তৈরি করা"},{"id":"ban2c_b47_t2","title":"চরিত্র সংক্ষেপে কিন্তু স্পষ্টভাবে পরিচয় করানো"},{"id":"ban2c_b47_t3","title":"একটা অর্থপূর্ণ উপসংহার বা শিক্ষা দেওয়া"}]},{"id":"ban2c_b48","chapterLabel":"B48","title":"প্রবন্ধ রচনা (Part 2) — যে স্কিল লাগবে","chunkId":"B48","topics":[{"id":"ban2c_b48_t1","title":"সামাজিক সমস্যা বিশ্লেষণ করে যুক্তি উপস্থাপন"},{"id":"ban2c_b48_t2","title":"পরিসংখ্যান বা উদাহরণ দিয়ে যুক্তি সমর্থন"},{"id":"ban2c_b48_t3","title":"সমস্যা ও সমাধান, দুই দিক থেকে আলোচনা"}]},{"id":"ban2c_b50","chapterLabel":"B50","title":"প্রবন্ধ রচনা (Part 3) — যে স্কিল লাগবে","chunkId":"B50","topics":[{"id":"ban2c_b50_t1","title":"বিজ্ঞান/প্রযুক্তি-বিষয়ক তথ্য যুক্তিসহ উপস্থাপন"},{"id":"ban2c_b50_t2","title":"সুবিধা ও অসুবিধা, দুই দিক থেকে আলোচনা"},{"id":"ban2c_b50_t3","title":"ভবিষ্যৎ সম্ভাবনা নিয়ে একটা balanced উপসংহার"}]}]}]}];
+const CHUNK_META = [{"id":"C1","title":"The Opening Discipline Drill","line":"PCM"},{"id":"C2","title":"The Big Engine","line":"PCM"},{"id":"C3","title":"The Motion & Forces Engine","line":"PCM"},{"id":"C4","title":"The Calculated Breathing Space","line":"PCM"},{"id":"C5","title":"Nature's Beautiful Chain","line":"PCM"},{"id":"C6","title":"The G-E Analogy Hack","line":"PCM"},{"id":"C7","title":"The Atomic Bridge","line":"PCM"},{"id":"C8","title":"The Thermodynamics Link","line":"PCM"},{"id":"C9","title":"The Alphabet of Chemistry","line":"PCM"},{"id":"C10","title":"Mole is King","line":"PCM"},{"id":"C11","title":"The Organic Giant","line":"PCM"},{"id":"C12","title":"Pure Algebra, Standing Alone","line":"PCM"},{"id":"C13","title":"Counting, Chance & Optimization","line":"PCM"},{"id":"C14","title":"The Full-Circle Read","line":"PCM"},{"id":"Z15","title":"The Cell, Cracked Open","line":"Biology"},{"id":"Z16","title":"The Tiny & the Diverse","line":"Biology"},{"id":"Z17","title":"The Plant Kingdom Ladder","line":"Biology"},{"id":"Z18","title":"Tissue & the Animal Body Plan","line":"Biology"},{"id":"Z19","title":"Physiology: How the Body Runs","line":"Biology"},{"id":"Z20","title":"Blood, Defense & Circulation","line":"Biology"},{"id":"Z21","title":"Waste Out, Movement On","line":"Biology"},{"id":"Z22","title":"The Control Room","line":"Biology"},{"id":"Z23","title":"Reproduction, Plant & Animal","line":"Biology"},{"id":"Z24","title":"Code, Change & Conservation","line":"Biology"},{"id":"I25","title":"The World & the Wire","line":"ICT"},{"id":"I26","title":"The Language Computers Speak","line":"ICT"},{"id":"I27","title":"Thinking Like a Programmer","line":"ICT"},{"id":"I28","title":"Building & Storing the Web","line":"ICT"},{"id":"E29","title":"Reading with a Safety Net","line":"English"},{"id":"E30","title":"Removing the Safety Net","line":"English"},{"id":"E31","title":"Beyond Fill-in-the-Gap","line":"English"},{"id":"E32","title":"Visual Information, Verbal Output","line":"English"},{"id":"E33","title":"Compressing & Transforming","line":"English"},{"id":"E34","title":"No More Practice Wheels","line":"English"},{"id":"E35","title":"Order, Reference & Reportage","line":"English"},{"id":"E36","title":"Context, Connection & Career Docs","line":"English"},{"id":"E37","title":"Speech, Reported & Structured","line":"English"},{"id":"E38","title":"Poetry, Theme & the Full Essay","line":"English"},{"id":"B39","title":"Reading & Word-Meaning","line":"Bangla"},{"id":"B40","title":"Comprehension & Daily Reflection","line":"Bangla"},{"id":"B41","title":"The Creative Question Core","line":"Bangla"},{"id":"B42","title":"Core Meaning & Digital Writing","line":"Bangla"},{"id":"B43","title":"MCQ Precision & Compression","line":"Bangla"},{"id":"B44","title":"Author, Word-Building & Essay Begins","line":"Bangla"},{"id":"B45","title":"The Poet's Hidden Meaning","line":"Bangla"},{"id":"B46","title":"The Companion Drama Begins","line":"Bangla","note":"১ম পত্র: যেকোনো ১টি গদ্য + ১টি পদ্য"},{"id":"B47","title":"Conflict, Climax & Short Stories","line":"Bangla","note":"১ম পত্র: যেকোনো ১টি গদ্য + ১টি পদ্য"},{"id":"B48","title":"The Companion Novel, Part 1","line":"Bangla","note":"১ম পত্র: যেকোনো ১টি গদ্য + ১টি পদ্য"},{"id":"B49","title":"The Companion Novel, Part 2","line":"Bangla","note":"১ম পত্র: যেকোনো ১টি গদ্য + ১টি পদ্য"},{"id":"B50","title":"The Final Mixed Practice","line":"Bangla","note":"১ম পত্র: শেষ ১টি গদ্য + ১টি পদ্য (সিলেবাসের ১২টি গদ্য-পদ্য সমাপ্ত)"}];
+const EMBEDDED_SNAPSHOT = {};
+const STORAGE_KEY = "hsc_syllabus_decoder_progress_v1";
+const THEME_KEY = "hsc_syllabus_decoder_theme_v1";
+
+let completedMap = {};
+let currentView = 'dashboard';
+let currentFilter = 'all';
+let searchQuery = '';
+let expandedChapters = new Set();
+let pendingAction = null;
+
+let saveBannerVisible = false;
+let saveBannerTimer = null;
+
+function init() {
+  const ids = validIds();
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        const cleaned = {};
+        for (const [k, v] of Object.entries(parsed)) {
+          if (ids.has(k) && v) {
+            cleaned[k] = typeof v === 'string' ? v : new Date().toISOString();
+          }
+        }
+        completedMap = cleaned;
+      }
+    } else if (EMBEDDED_SNAPSHOT && Object.keys(EMBEDDED_SNAPSHOT).length > 0) {
+      completedMap = EMBEDDED_SNAPSHOT;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(completedMap));
+    }
+  } catch (e) {
+    completedMap = {};
+  }
+
+  try {
+    const savedTheme = localStorage.getItem(THEME_KEY);
+    if (savedTheme === 'dark') {
+      document.documentElement.classList.add('dark');
+    }
+  } catch (e) {}
+  updateThemeButton();
+  renderSidebar();
+  render();
+}
+
+function saveProgress() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(completedMap));
+    return localStorage.getItem(STORAGE_KEY) !== null;
+  } catch (e) {
+    return false;
+  }
+}
+
+function manualSaveProgress() {
+  const ok = saveProgress();
+  if (ok) {
+    saveBannerVisible = true;
+    if (saveBannerTimer) clearTimeout(saveBannerTimer);
+    saveBannerTimer = setTimeout(() => {
+      saveBannerVisible = false;
+      const el = document.getElementById('save-status-area');
+      if (el) el.innerHTML = '<span class="save-hint">All checkbox changes auto-save in Chrome</span>';
+    }, 5000);
+    const el = document.getElementById('save-status-area');
+    if (el) {
+      el.innerHTML = '<span class="save-badge">✓ Saved Successfully</span>';
+    }
+  }
+}
+
+function toggleTheme() {
+  const isDark = document.documentElement.classList.toggle('dark');
+  try { localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light'); } catch (e) {}
+  updateThemeButton();
+}
+
+function updateThemeButton() {
+  const btn = document.getElementById('theme-btn');
+  const isDark = document.documentElement.classList.contains('dark');
+  btn.textContent = isDark ? 'Light Mode' : 'Dark Mode';
+}
+
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+}
+
+function setView(view) {
+  currentView = view;
+  document.getElementById('sidebar').classList.remove('open');
+  document.querySelectorAll('.nav-btn').forEach(b => {
+    b.classList.toggle('active', b.getAttribute('data-nav') === view);
+  });
+  render();
+}
+
+function setFilter(f) {
+  currentFilter = f;
+  document.querySelectorAll('.seg-btn').forEach(b => {
+    b.classList.toggle('active', b.getAttribute('data-filter') === f);
+  });
+  render();
+}
+
+function onSearchInput(val) {
+  searchQuery = val.trim().toLowerCase();
+  render();
+}
+
+function calcStats(topics) {
+  const total = topics.length;
+  if (total === 0) return { total: 0, completed: 0, remaining: 0, pct: 0 };
+  let completed = 0;
+  for (const t of topics) {
+    if (completedMap[t.id]) completed++;
+  }
+  const pct = Math.round((completed / total) * 1000) / 10;
+  return { total, completed, remaining: total - completed, pct };
+}
+
+function fmtPct(p) {
+  return Number.isInteger(p) ? p + '%' : p.toFixed(1) + '%';
+}
+
+function allTopics() {
+  const list = [];
+  for (const s of SYLLABUS_DATA) {
+    for (const p of s.papers) {
+      for (const c of p.chapters) {
+        for (const t of c.topics) list.push(t);
+      }
+    }
+  }
+  return list;
+}
+
+function validIds() {
+  return new Set(allTopics().map(t => t.id));
+}
+
+function toggleTopic(topicId) {
+  if (completedMap[topicId]) {
+    delete completedMap[topicId];
+  } else {
+    completedMap[topicId] = new Date().toISOString();
+  }
+  saveProgress();
+  renderSidebar();
+  render();
+}
+
+function toggleChapterExpand(chId) {
+  if (expandedChapters.has(chId)) expandedChapters.delete(chId);
+  else expandedChapters.add(chId);
+  render();
+}
+
+function expandAllInView(chapterIds) {
+  chapterIds.forEach(id => expandedChapters.add(id));
+  render();
+}
+
+function collapseAllInView(chapterIds) {
+  chapterIds.forEach(id => expandedChapters.delete(id));
+  render();
+}
+
+function openModal(title, desc, confirmLabel, onConfirm) {
+  document.getElementById('modal-title').textContent = title;
+  document.getElementById('modal-desc').textContent = desc;
+  const btn = document.getElementById('modal-confirm-btn');
+  btn.textContent = confirmLabel;
+  pendingAction = onConfirm;
+  btn.onclick = () => {
+    const fn = pendingAction;
+    closeModal();
+    if (fn) fn();
+  };
+  document.getElementById('confirm-modal').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('confirm-modal').classList.remove('open');
+  pendingAction = null;
+}
+
+function confirmResetChapter(chId, chTitle) {
+  openModal('Reset Chapter Progress', 'Clear all completed checkboxes in "' + chTitle + '"?', 'Reset Chapter', () => {
+    for (const s of SYLLABUS_DATA) {
+      for (const p of s.papers) {
+        for (const c of p.chapters) {
+          if (c.id === chId) {
+            c.topics.forEach(t => delete completedMap[t.id]);
+          }
+        }
+      }
+    }
+    saveProgress();
+    renderSidebar();
+    render();
+  });
+}
+
+function confirmResetSubject(subjectId, subjectName) {
+  openModal('Reset Subject Progress', 'Clear all completed topics in ' + subjectName + '?', 'Reset Subject', () => {
+    const sub = SYLLABUS_DATA.find(s => s.id === subjectId);
+    if (sub) {
+      sub.papers.forEach(p => p.chapters.forEach(c => c.topics.forEach(t => delete completedMap[t.id])));
+    }
+    saveProgress();
+    renderSidebar();
+    render();
+  });
+}
+
+function confirmResetAll() {
+  openModal('Reset Entire Syllabus Progress', 'This will clear all completed topics across all 7 subjects. Export a JSON backup first if you want to keep a copy.', 'Reset Everything', () => {
+    completedMap = {};
+    saveProgress();
+    renderSidebar();
+    render();
+  });
+}
+
+function exportJson() {
+  const payload = {
+    app: 'HSC-Syllabus-Decoder-Tracker',
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    completedTopics: completedMap
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'hsc-study-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function handleImportFile(event) {
+  const file = event.target.files[0];
+  event.target.value = '';
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const parsed = JSON.parse(String(reader.result));
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        throw new Error('Invalid JSON structure.');
+      }
+      const source = parsed.completedTopics && typeof parsed.completedTopics === 'object' ? parsed.completedTopics : parsed;
+      const ids = validIds();
+      const next = {};
+      let count = 0;
+      for (const [k, v] of Object.entries(source)) {
+        if (ids.has(k) && v) {
+          next[k] = typeof v === 'string' ? v : new Date().toISOString();
+          count++;
+        }
+      }
+      if (count === 0 && Object.keys(source).length > 0) {
+        throw new Error('No matching syllabus topic IDs found in this backup file.');
+      }
+      openModal(
+        'Overwrite Existing Progress?',
+        'Validated backup contains ' + count + ' completed topics. Importing will replace your current progress.',
+        'Import & Overwrite',
+        () => {
+          completedMap = next;
+          saveProgress();
+          renderSidebar();
+          render();
+        }
+      );
+    } catch (err) {
+      openModal('Import Failed', err.message || 'Invalid JSON backup file.', 'OK', null);
+    }
+  };
+  reader.readAsText(file);
+}
+
+function escHtml(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function renderSidebar() {
+  const overall = calcStats(allTopics());
+  document.getElementById('nav-pct-overall').textContent = fmtPct(overall.pct);
+  const container = document.getElementById('subject-nav-list');
+  container.innerHTML = SYLLABUS_DATA.map(s => {
+    const topics = s.papers.flatMap(p => p.chapters.flatMap(c => c.topics));
+    const st = calcStats(topics);
+    const active = currentView === s.id ? 'active' : '';
+    return '<button class="nav-btn ' + active + '" data-nav="' + s.id + '" onclick="setView(\'' + s.id + '\')">' +
+      '<span>' + escHtml(s.name) + '</span>' +
+      '<span class="nav-pct">' + fmtPct(st.pct) + '</span>' +
+      '</button>';
+  }).join('');
+}
+
+function matchesSearch(ch, subName, paperName) {
+  if (!searchQuery) return true;
+  if (subName.toLowerCase().includes(searchQuery)) return true;
+  if (paperName.toLowerCase().includes(searchQuery)) return true;
+  if (ch.title.toLowerCase().includes(searchQuery)) return true;
+  if (ch.chunkId.toLowerCase().includes(searchQuery)) return true;
+  return ch.topics.some(t => t.title.toLowerCase().includes(searchQuery));
+}
+
+function filterTopics(ch, subName, paperName) {
+  const chMatches = !searchQuery || subName.toLowerCase().includes(searchQuery) || paperName.toLowerCase().includes(searchQuery) || ch.title.toLowerCase().includes(searchQuery) || ch.chunkId.toLowerCase().includes(searchQuery);
+  return ch.topics.filter(t => {
+    const done = !!completedMap[t.id];
+    if (currentFilter === 'completed' && !done) return false;
+    if (currentFilter === 'incomplete' && done) return false;
+    if (!searchQuery) return true;
+    return chMatches || t.title.toLowerCase().includes(searchQuery);
+  });
+}
+
+function renderChapterHtml(ch, subName, paperName) {
+  const filtered = filterTopics(ch, subName, paperName);
+  if (filtered.length === 0) return '';
+  const st = calcStats(ch.topics);
+  const isOpen = expandedChapters.has(ch.id) || searchQuery.length > 0;
+  const rows = isOpen ? '<div class="topic-list">' + filtered.map(t => {
+    const done = !!completedMap[t.id];
+    return '<label class="topic-item ' + (done ? 'checked' : '') + '">' +
+      '<input type="checkbox" ' + (done ? 'checked' : '') + ' onchange="toggleTopic(\'' + t.id + '\')" />' +
+      '<span class="topic-text">' + escHtml(t.title) + '</span>' +
+      '<span class="topic-state ' + (done ? 'done' : 'todo') + '">' + (done ? 'Completed' : 'Incomplete') + '</span>' +
+      '</label>';
+  }).join('') + '</div>' : '';
+
+  return '<div class="chapter-card">' +
+    '<div class="chapter-head" onclick="toggleChapterExpand(\'' + ch.id + '\')">' +
+      '<div style="min-width:0; flex:1;">' +
+        '<div style="font-size:14px; font-weight:600;">' + escHtml(ch.chapterLabel) + ' — ' + escHtml(ch.title) + '</div>' +
+        '<div class="row-meta" style="margin-top:2px;">' + escHtml(ch.chunkId) + ' · ' + st.completed + '/' + st.total + ' completed · ' + st.remaining + ' remaining · ' + fmtPct(st.pct) + '</div>' +
+      '</div>' +
+      '<div style="display:flex; align-items:center; gap:8px; flex-shrink:0;">' +
+        '<button class="btn" style="padding:4px 9px; font-size:12px;" onclick="event.stopPropagation(); confirmResetChapter(\'' + ch.id + '\', \'' + escHtml(ch.title).replace(/\'/g, '') + '\')">Reset</button>' +
+        '<span style="font-size:12px; color:var(--text-subtle);">' + (isOpen ? 'Hide' : 'Show') + '</span>' +
+      '</div>' +
+    '</div>' +
+    rows +
+  '</div>';
+}
+
+function renderDashboard() {
+  document.getElementById('view-title').textContent = 'Dashboard';
+  const overall = calcStats(allTopics());
+  const r = 54;
+  const c = 2 * Math.PI * r;
+  const dashOffset = c - (overall.pct / 100) * c;
+
+  const recent = [];
+  for (const s of SYLLABUS_DATA) {
+    for (const p of s.papers) {
+      for (const ch of p.chapters) {
+        for (const t of ch.topics) {
+          if (completedMap[t.id]) {
+            recent.push({ title: t.title, ch: ch.title, sub: s.name, ts: completedMap[t.id] });
+          }
+        }
+      }
+    }
+  }
+  recent.sort((a, b) => (Date.parse(b.ts) || 0) - (Date.parse(a.ts) || 0));
+
+  const subjectRows = SYLLABUS_DATA.map(s => {
+    const topics = s.papers.flatMap(p => p.chapters.flatMap(ch => ch.topics));
+    const st = calcStats(topics);
+    return '<div class="subject-row">' +
+      '<div class="row-head">' +
+        '<span class="row-title" style="cursor:pointer;" onclick="setView(\'' + s.id + '\')">' + escHtml(s.name) + ' (' + escHtml(s.bengaliName) + ')</span>' +
+        '<span class="row-meta">' + st.completed + '/' + st.total + ' · ' + fmtPct(st.pct) + '</span>' +
+      '</div>' +
+      '<div class="progress-track"><div class="progress-fill ' + (st.pct === 100 ? 'done' : '') + '" style="width:' + st.pct + '%"></div></div>' +
+    '</div>';
+  }).join('');
+
+  const paperRows = SYLLABUS_DATA.flatMap(s => s.papers.map(p => {
+    const st = calcStats(p.chapters.flatMap(ch => ch.topics));
+    return '<div class="subject-row">' +
+      '<div class="row-head">' +
+        '<span class="row-title">' + escHtml(p.name) + '</span>' +
+        '<span class="row-meta">' + st.completed + '/' + st.total + ' · ' + fmtPct(st.pct) + '</span>' +
+      '</div>' +
+      '<div class="progress-track"><div class="progress-fill ' + (st.pct === 100 ? 'done' : '') + '" style="width:' + st.pct + '%"></div></div>' +
+    '</div>';
+  })).join('');
+
+  const recentHtml = recent.length === 0
+    ? '<p style="margin:0; font-size:13.5px; color:var(--text-subtle);">No topics completed yet. Open any subject or chunk and check off your first topic.</p>'
+    : recent.slice(0, 10).map(item =>
+        '<div class="subject-row"><div class="row-head"><span class="row-title" style="font-size:13.5px; font-weight:500;">' + escHtml(item.title) + '</span><span class="row-meta">' + escHtml(item.sub) + '</span></div><div class="row-meta">' + escHtml(item.ch) + '</div></div>'
+      ).join('');
+
+  let html = '<div class="card grid-hero">' +
+    '<div style="display:flex; flex-direction:column; align-items:center; justify-content:center;">' +
+      '<svg width="136" height="136" viewBox="0 0 136 136">' +
+        '<circle cx="68" cy="68" r="' + r + '" fill="none" stroke="var(--surface-muted)" stroke-width="11"></circle>' +
+        '<circle cx="68" cy="68" r="' + r + '" fill="none" stroke="' + (overall.pct === 100 ? 'var(--success)' : 'var(--accent)') + '" stroke-width="11" stroke-linecap="round" stroke-dasharray="' + c + '" stroke-dashoffset="' + dashOffset + '" transform="rotate(-90 68 68)"></circle>' +
+        '<text x="68" y="66" text-anchor="middle" fill="var(--text)" font-size="22" font-weight="700" class="tabular">' + fmtPct(overall.pct) + '</text>' +
+        '<text x="68" y="85" text-anchor="middle" fill="var(--text-subtle)" font-size="11">Overall Progress</text>' +
+      '</svg>' +
+    '</div>' +
+    '<div>' +
+      '<div class="kpi-grid">' +
+        '<div class="kpi-item"><div class="kpi-label">Total Topics</div><div class="kpi-val">' + overall.total + '</div></div>' +
+        '<div class="kpi-item"><div class="kpi-label">Completed Topics</div><div class="kpi-val" style="color:var(--success);">' + overall.completed + '</div></div>' +
+        '<div class="kpi-item"><div class="kpi-label">Remaining Topics</div><div class="kpi-val">' + overall.remaining + '</div></div>' +
+      '</div>' +
+      '<div class="hero-actions">' +
+        '<div class="hero-btn-group">' +
+          '<button class="btn btn-primary" onclick="manualSaveProgress()">Save Progress</button>' +
+          '<button class="btn" onclick="exportJson()">Export Backup</button>' +
+          '<button class="btn" onclick="document.getElementById(\'import-file\').click()">Import Backup</button>' +
+        '</div>' +
+        '<div id="save-status-area" role="status" aria-live="polite">' +
+          (saveBannerVisible
+            ? '<span class="save-badge">✓ Saved Successfully</span>'
+            : '<span class="save-hint">All checkbox changes auto-save in Chrome</span>') +
+        '</div>' +
+      '</div>' +
+    '</div>' +
+  '</div>';
+
+  if (searchQuery || currentFilter !== 'all') {
+    const matchedChapters = [];
+    SYLLABUS_DATA.forEach(s => s.papers.forEach(p => p.chapters.forEach(ch => {
+      if (matchesSearch(ch, s.name, p.name)) {
+        const rendered = renderChapterHtml(ch, s.name, p.name);
+        if (rendered) matchedChapters.push(rendered);
+      }
+    })));
+    html += '<div class="card"><h3 style="margin:0 0 12px 0; font-size:15px;">Search & Filter Results</h3>' +
+      (matchedChapters.length ? '<div style="display:flex; flex-direction:column; gap:10px;">' + matchedChapters.join('') + '</div>' : '<p style="margin:0; color:var(--text-subtle); font-size:13.5px;">No matching topics found.</p>') +
+      '</div>';
+  }
+
+  html += '<div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(320px, 1fr)); gap:20px;">' +
+    '<div class="card"><h3 style="margin:0 0 10px 0; font-size:15px;">Subject-wise Progress</h3>' + subjectRows + '</div>' +
+    '<div class="card"><h3 style="margin:0 0 10px 0; font-size:15px;">Recently Completed Topics</h3>' + recentHtml + '</div>' +
+  '</div>' +
+  '<div class="card"><h3 style="margin:0 0 10px 0; font-size:15px;">Paper-wise Progress</h3>' + paperRows + '</div>';
+
+  document.getElementById('main-content').innerHTML = html;
+}
+
+function renderSubject(subjectId) {
+  const sub = SYLLABUS_DATA.find(s => s.id === subjectId);
+  if (!sub) return renderDashboard();
+  document.getElementById('view-title').textContent = sub.name + ' (' + sub.bengaliName + ')';
+  const subTopics = sub.papers.flatMap(p => p.chapters.flatMap(c => c.topics));
+  const subStats = calcStats(subTopics);
+  const allChIds = sub.papers.flatMap(p => p.chapters.map(c => c.id));
+
+  let html = '<div class="card" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:14px;">' +
+    '<div style="flex:1; min-width:240px;">' +
+      '<div style="font-size:18px; font-weight:700;">' + escHtml(sub.name) + ' · ' + escHtml(sub.bengaliName) + '</div>' +
+      '<div class="row-meta" style="margin-top:4px;">' + subStats.completed + ' completed · ' + subStats.remaining + ' remaining · ' + fmtPct(subStats.pct) + '</div>' +
+      '<div class="progress-track" style="margin-top:10px;"><div class="progress-fill ' + (subStats.pct === 100 ? 'done' : '') + '" style="width:' + subStats.pct + '%"></div></div>' +
+    '</div>' +
+    '<div style="display:flex; gap:8px; flex-wrap:wrap;">' +
+      '<button class="btn" onclick="expandAllInView(' + JSON.stringify(allChIds).replace(/"/g, '&quot;') + ')">Expand All</button>' +
+      '<button class="btn" onclick="collapseAllInView(' + JSON.stringify(allChIds).replace(/"/g, '&quot;') + ')">Collapse All</button>' +
+      '<button class="btn btn-danger" onclick="confirmResetSubject(\'' + sub.id + '\', \'' + escHtml(sub.name) + '\')">Reset Subject</button>' +
+    '</div>' +
+  '</div>';
+
+  sub.papers.forEach(p => {
+    const pStats = calcStats(p.chapters.flatMap(c => c.topics));
+    const chaptersHtml = p.chapters.map(ch => renderChapterHtml(ch, sub.name, p.name)).filter(Boolean).join('');
+    html += '<section style="display:flex; flex-direction:column; gap:10px;">' +
+      '<div style="display:flex; justify-content:space-between; align-items:center; padding:4px 2px;">' +
+        '<div style="font-size:15px; font-weight:700;">' + escHtml(p.name) + '</div>' +
+        '<div class="row-meta">' + pStats.completed + '/' + pStats.total + ' · ' + fmtPct(pStats.pct) + '</div>' +
+      '</div>' +
+      (chaptersHtml || '<div class="card" style="font-size:13px; color:var(--text-subtle);">No chapters match the current search/filter.</div>') +
+    '</section>';
+  });
+
+  document.getElementById('main-content').innerHTML = html;
+}
+
+function renderChunks() {
+  document.getElementById('view-title').textContent = '50 Chunks Study Sequence';
+  let html = '';
+  CHUNK_META.forEach(meta => {
+    const chItems = [];
+    SYLLABUS_DATA.forEach(s => s.papers.forEach(p => p.chapters.forEach(ch => {
+      if (ch.chunkId === meta.id) chItems.push({ ch, s, p });
+    })));
+    const chunkTopics = chItems.flatMap(x => x.ch.topics);
+    const st = calcStats(chunkTopics);
+    const rendered = chItems.map(x => renderChapterHtml(x.ch, x.s.name, x.p.name)).filter(Boolean).join('');
+    if (!rendered && (searchQuery || currentFilter !== 'all')) return;
+    html += '<section style="display:flex; flex-direction:column; gap:10px;">' +
+      '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">' +
+        '<div><span style="font-weight:700; font-size:15px;">' + escHtml(meta.id) + ' — ' + escHtml(meta.title) + '</span> <span class="row-meta">· ' + escHtml(meta.line) + '</span></div>' +
+        '<div class="row-meta">' + st.completed + '/' + st.total + ' · ' + fmtPct(st.pct) + '</div>' +
+      '</div>' +
+      rendered +
+    '</section>';
+  });
+  document.getElementById('main-content').innerHTML = html || '<div class="card">No chunks match the current search/filter.</div>';
+}
+
+function render() {
+  if (currentView === 'dashboard') renderDashboard();
+  else if (currentView === 'chunks') renderChunks();
+  else renderSubject(currentView);
+}
+
+init();
+</script>
+</body>
+</html>
